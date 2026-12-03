@@ -3,7 +3,7 @@
 The fake market has one expiry (Jan 15 2027) and five strikes around a $100 stock:
   95  -> a reversal worth about +$67 at bid/ask (the call is priced too cheaply)
   100 -> fairly priced, loses money after costs
-  105 -> fairly priced, loses money after costs
+  105 -> looks like ~+$7.88 at mid but loses ~$1.62 at bid/ask (the spread ate it)
   110 -> rejected: call open interest only 10
   90  -> rejected: call bid is zero
 """
@@ -21,7 +21,7 @@ from pcp import db, market
 from pcp.config import Config
 from pcp.freshness import CONFIRMED, FROZEN, UNCONFIRMED, freshness_status
 from pcp.market import StockQuote
-from pcp.report import band_note, build_report_data, profit_build, write_report
+from pcp.report import band_note, build_report_data, categorize, moneyness, profit_build, write_report
 from pcp.scan import scan_ticker
 
 T0 = datetime(2026, 12, 3, 16, 0, tzinfo=timezone.utc)
@@ -218,3 +218,44 @@ def test_report_script_is_valid_javascript(setup, tmp_path):
     js = tmp_path / "report.js"
     js.write_text(script)
     subprocess.run(["node", "--check", str(js)], check=True)
+
+
+# ---------- outcome groups ----------
+
+@pytest.mark.parametrize("real, mid, expected", [
+    (67.0, 70.0, "target"),     # clears the $5 bar at bid/ask
+    (5.0, 9.0, "target"),       # exactly on the bar counts
+    (3.0, 9.0, "close"),        # profitable, but under the bar
+    (-4.0, 12.0, "spread"),     # $12 at mid, a loss at bid/ask
+    (-4.0, 2.0, "fair"),        # small edge at mid only
+    (-40.0, -8.0, "fair"),      # no edge anywhere
+])
+def test_categorize(real, mid, expected):
+    assert categorize(real, mid, 5.0) == expected
+
+
+def test_moneyness_buckets():
+    # 1.5% either side of a $100 stock is "near the money"
+    assert moneyness(95, 100) == "itm_call"
+    assert moneyness(98.6, 100) == "atm"
+    assert moneyness(101.4, 100) == "atm"
+    assert moneyness(105, 100) == "itm_put"
+
+
+def test_every_strike_lands_in_exactly_one_group(setup):
+    cfg, conn, run = setup
+    s = run(0)
+    data = build_report_data(conn, s["scan_id"], cfg)
+    counts = {c["key"]: c["count"] for c in data["categories"]}
+    # each priced row has one category; rejected ones come from the skipped table
+    assert sum(counts.values()) == data["scan"]["seen"] == 5
+    assert counts == {"target": 1, "close": 0, "spread": 1, "fair": 1, "rejected": 2}
+    # 105 looks like about +$7.88 at mid but loses about $1.62 at bid/ask: the spread ate it
+    by_strike = {r["strike"]: r["cat"] for r in data["rows"]}
+    assert by_strike == {95.0: "target", 100.0: "fair", 105.0: "spread"}
+    assert {k["strike"]: k["reason"] for k in data["skipped"]} == {90.0: "zero bid", 110.0: "low open interest"}
+    assert "nobody is bidding for the call" in data["skipped"][0]["why"].lower()
+    # the target row points at its dossier, and every row carries its own detail
+    assert data["targets"][0]["row"] == next(r["id"] for r in data["rows"] if r["strike"] == 95.0)
+    for r in data["rows"]:
+        assert sum(st["value"] for st in r["build"][:-1]) == pytest.approx(r["real"], abs=1e-6)

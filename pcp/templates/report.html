@@ -26,6 +26,7 @@
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; background: var(--void); color: var(--ivory); font-family: var(--font-body); font-size: 16px; }
 .mono { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
 .label { font-family: var(--font-data); font-size: 11px; letter-spacing: 0.16em; color: var(--dim); text-transform: uppercase; }
@@ -78,33 +79,82 @@ h1 small { font-family: var(--font-body); font-weight: 500; font-size: 16px; col
 .tile em { font-style: normal; font-family: var(--font-data); font-size: 11.5px; color: var(--dim); }
 .summary { font-size: 18px; line-height: 1.45; margin: 0; }
 
-/* terrain */
-.terrain { padding: 0; }
-.terrain canvas { display: block; width: 100%; height: 560px; cursor: grab; touch-action: none; }
-.terrain canvas:active { cursor: grabbing; }
-.terrain .cap { position: absolute; top: 14px; left: 18px; right: 18px; display: flex; justify-content: space-between; gap: 12px; pointer-events: none; }
-.terrain .legend { position: absolute; left: 18px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--font-data); font-size: 11.5px; color: var(--dim); pointer-events: none; }
-.terrain .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
-.terrain .reset { position: absolute; right: 18px; bottom: 12px; font: 11px var(--font-data); letter-spacing: .12em; color: var(--gold-hot);
-  background: rgba(12,3,4,.7); border: 1px solid var(--line); padding: 6px 10px; cursor: pointer; }
-.terrain .reset:focus-visible { outline: 2px solid var(--gold-hot); }
+/* situation */
+.sit { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px 28px; align-items: center; }
+@media (max-width: 900px) { .sit { grid-template-columns: minmax(0, 1fr); } }
+.minis { display: flex; flex-wrap: wrap; gap: 10px 26px; }
+.mini { display: grid; gap: 2px; }
+.mini b { font-family: var(--font-display); font-weight: 700; font-size: 26px; line-height: 1.1; }
+.mini span { font-family: var(--font-data); font-size: 11px; letter-spacing: .1em; color: var(--dim); text-transform: uppercase; }
 
-/* edge bars */
-.edge { display: grid; gap: 10px; }
-.edge .row { display: grid; grid-template-columns: 112px minmax(0, 1fr) 82px; gap: 10px; align-items: center; font-family: var(--font-data); font-size: 12.5px; }
-.edge .track { position: relative; height: 16px; }
-.edge .track i { position: absolute; top: 0; bottom: 0; display: block; }
-.edge .zero { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--dim); }
-.edge .v { text-align: right; }
-.note { font-size: 14.5px; color: var(--dim); line-height: 1.4; margin: 10px 0 0; }
+/* group-by switch + category cards */
+.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 20px; }
+.seg { display: inline-flex; border: 1px solid var(--line); }
+.seg button, .vbtn { font: 12px var(--font-data); letter-spacing: .12em; color: var(--dim); background: transparent; border: 0; padding: 8px 14px; cursor: pointer; }
+.seg button + button { border-left: 1px solid var(--line); }
+.seg button[aria-pressed="true"], .vbtn[aria-pressed="true"] { color: var(--void); background: var(--gold-hot); }
+.seg button:hover:not([aria-pressed="true"]), .vbtn:hover:not([aria-pressed="true"]) { color: var(--ivory); }
+button:focus-visible, .item:focus-visible, tr[tabindex]:focus-visible { outline: 2px solid var(--gold-hot); outline-offset: 2px; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.card { text-align: left; display: grid; gap: 4px; padding: 12px 14px 13px; background: rgba(36,10,12,.82); border: 1px solid var(--line); color: var(--ivory);
+  cursor: pointer; font-family: var(--font-body); border-top: 3px solid var(--sw, var(--gold)); }
+.card:hover { border-color: var(--gold); border-top-color: var(--sw, var(--gold)); }
+.card.on { background: rgba(234,211,155,.1); border-color: var(--gold-hot); border-top-color: var(--sw, var(--gold-hot)); box-shadow: 0 0 0 1px var(--gold-hot) inset; }
+.card b { font-family: var(--font-display); font-size: 28px; font-weight: 700; line-height: 1.1; }
+.card .nm { font-family: var(--font-data); font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold-hot); }
+.card .bl { font-size: 14px; color: var(--dim); line-height: 1.25; }
+.card.zero b { color: var(--dim); }
 
-/* rejection strip */
-.strip { display: flex; height: 14px; margin: 4px 0 12px; gap: 2px; }
-.strip i { display: block; min-width: 3px; }
-.rlegend { display: grid; gap: 6px; font-family: var(--font-data); font-size: 12.5px; }
-.rlegend > span { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; }
-.rlegend > span > i { display: block; width: 10px; height: 10px; }
-.rlegend em { font-style: normal; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+/* explorer: map + list */
+.explore { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(330px, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 1100px) { .explore { grid-template-columns: minmax(0, 1fr); } }
+.maphead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 14px; margin-bottom: 10px; }
+.maphead h2 { margin: 0; }
+.vbtns { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.vbtn { border: 1px solid var(--line); padding: 6px 10px; font-size: 11px; }
+#map, #terrain { display: block; width: 100%; cursor: pointer; }
+.mlegend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-family: var(--font-data); font-size: 11.5px; color: var(--dim); margin-top: 10px; }
+.mlegend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+.mhint { font-family: var(--font-data); font-size: 11.5px; color: var(--dim); margin-top: 6px; }
+.lhead { display: grid; gap: 8px; margin-bottom: 10px; }
+.lhead p { margin: 0; font-size: 15px; line-height: 1.4; color: var(--dim); }
+.lhead p b { color: var(--ivory); font-weight: 600; }
+.mix { display: flex; height: 10px; gap: 2px; }
+.mix i { display: block; min-width: 3px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { font: 11px var(--font-data); letter-spacing: .1em; padding: 4px 8px; border: 1px solid var(--line); color: var(--dim); background: transparent; text-transform: uppercase; white-space: nowrap; }
+button.chip { cursor: pointer; }
+button.chip[aria-pressed="true"] { color: var(--void); background: var(--gold-hot); border-color: var(--gold-hot); }
+.list { display: grid; gap: 6px; max-height: 560px; overflow-y: auto; padding-right: 4px; }
+.item { display: grid; grid-template-columns: 6px minmax(0, 1fr) auto; gap: 4px 12px; text-align: left; padding: 9px 12px 9px 0; background: rgba(12,3,4,.5);
+  border: 1px solid var(--line-soft); color: var(--ivory); cursor: pointer; font-family: var(--font-body); }
+.item:hover { border-color: var(--gold); }
+.item.sel { border-color: var(--gold-hot); background: rgba(234,211,155,.08); }
+.item > i { grid-row: 1 / 3; display: block; }
+.item .k { font-family: var(--font-data); font-size: 13.5px; letter-spacing: .06em; }
+.item .k span { color: var(--dim); }
+.item .v { font-family: var(--font-data); font-size: 13.5px; text-align: right; font-variant-numeric: tabular-nums; }
+.item .w { grid-column: 2 / 4; font-size: 14px; color: var(--dim); line-height: 1.3; }
+.more { font: 12px var(--font-data); color: var(--dim); padding: 8px 0 0; }
+
+/* drawer */
+.backdrop { position: fixed; inset: 0; z-index: 30; background: rgba(5,1,2,.55); }
+.drawer { position: fixed; top: 0; right: 0; bottom: 0; z-index: 31; width: min(520px, 100vw); overflow-y: auto; background: linear-gradient(180deg, #250909, #140506);
+  border-left: 1px solid var(--gold); box-shadow: -20px 0 50px rgba(0,0,0,.6); padding: 18px 22px 40px; display: grid; gap: 18px; align-content: start; }
+.drawer[hidden], .backdrop[hidden] { display: none; }
+.dtop { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.dtop button { font: 12px var(--font-data); letter-spacing: .12em; color: var(--gold-hot); background: transparent; border: 1px solid var(--line); padding: 7px 10px; cursor: pointer; }
+.drawer h3 { margin: 0; font-family: var(--font-display); font-size: 20px; letter-spacing: .14em; }
+.drawer h4 { margin: 0 0 10px; font-family: var(--font-display); font-size: 11px; letter-spacing: .22em; color: var(--gold); font-weight: 700; }
+.drawer .why { margin: 0; font-size: 16px; line-height: 1.45; }
+.drawer section { border-top: 1px solid var(--line-soft); padding-top: 14px; }
+.drawer .prose { margin: 0 0 8px; font-size: 15px; line-height: 1.45; color: var(--dim); }
+.drawer .prose b { color: var(--ivory); font-weight: 600; }
+.band { position: relative; height: 26px; margin: 6px 0 4px; background: rgba(178,157,108,.05); }
+.band .box { position: absolute; top: 3px; bottom: 3px; background: rgba(178,157,108,.18); border: 1px solid rgba(178,157,108,.7); }
+.band .dot { position: absolute; top: 50%; width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; }
+.blab { display: flex; justify-content: space-between; font: 11.5px var(--font-data); color: var(--dim); }
+.golink { font: 12px var(--font-data); letter-spacing: .12em; color: var(--gold-hot); }
 
 /* targets */
 .dossier { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, .95fr); gap: 22px; }
@@ -131,6 +181,8 @@ table.t { width: 100%; border-collapse: collapse; font-family: var(--font-data);
 table.t th { text-align: left; font-weight: 400; font-size: 11px; letter-spacing: 0.14em; color: var(--dim); padding: 0 8px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
 table.t td { padding: 8px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
 table.t .r { text-align: right; }
+table.t tr[tabindex] { cursor: pointer; }
+table.t tr[tabindex]:hover td { background: rgba(234,211,155,.06); }
 .scroll { overflow-x: auto; }
 .chg { font-size: 11px; letter-spacing: .1em; }
 .empty { display: grid; gap: 10px; justify-items: start; padding: 26px 24px; }
@@ -170,19 +222,28 @@ table.t .r { text-align: right; }
 
     <section class="page" id="overview" aria-labelledby="h-overview">
       <h1 id="h-overview">OVERVIEW<small id="ov-sub"></small></h1>
-      <div class="p"><div class="tiles" id="tiles"></div></div>
-      <div class="over">
-        <div class="p terrain" id="terrainPanel">
-          <canvas id="terrain" aria-label="3D chart of profit by strike and expiration"></canvas>
-          <div class="cap"><span class="label" style="color:var(--gold)">Parity terrain · profit at bid/ask</span><span class="label">Drag to rotate · scroll to zoom · hover a pillar</span></div>
-          <div class="legend" id="terrainLegend"></div>
-          <button class="reset" id="terrainReset" type="button">RESET VIEW</button>
+      <div class="p sit"><div><h2>SITUATION REPORT</h2><p class="summary" id="summary"></p></div><div class="minis" id="minis"></div></div>
+      <div class="bar">
+        <span class="label">Every strike pair sorted into one group · click a group to list it</span>
+        <div class="seg" id="groupBy" role="group" aria-label="Group strikes by">
+          <button type="button" data-mode="outcome">OUTCOME</button><button type="button" data-mode="expiry">EXPIRATION</button><button type="button" data-mode="money">MONEYNESS</button>
         </div>
-        <div class="stack">
-          <div class="p"><h2>SITUATION REPORT</h2><p class="summary" id="summary"></p></div>
-          <div class="p"><h2>WHERE THE EDGE WENT <span class="dim">· AVERAGE PER STRIKE</span></h2><div class="edge" id="edge"></div><p class="note" id="edgeNote"></p></div>
-          <div class="p"><h2>WHY STRIKES WERE REJECTED</h2><div class="strip" id="strip"></div><div class="rlegend" id="rlegend"></div></div>
+      </div>
+      <div class="cards" id="cards"></div>
+      <div class="explore">
+        <div class="p">
+          <div class="maphead"><h2 id="mapTitle">STRIKE MAP</h2>
+            <div class="vbtns" id="viewBtns">
+              <button class="vbtn" type="button" data-view="map">2D MAP</button><button class="vbtn" type="button" data-view="3d">3D VIEW</button>
+              <span id="camBtns" class="vbtns" hidden><button class="vbtn" type="button" data-cam="angle">ANGLE</button><button class="vbtn" type="button" data-cam="front">FRONT</button><button class="vbtn" type="button" data-cam="side">SIDE</button><button class="vbtn" type="button" data-cam="top">TOP</button></span>
+            </div>
+          </div>
+          <canvas id="map" aria-label="Map of every strike by expiration, colored by outcome"></canvas>
+          <canvas id="terrain" hidden aria-label="3D chart of profit at bid/ask by strike and expiration"></canvas>
+          <div class="mlegend" id="mapLegend"></div>
+          <div class="mhint" id="mapHint"></div>
         </div>
+        <div class="p"><h2 id="listTitle"></h2><div class="lhead" id="listHead"></div><div class="list" id="list"></div></div>
       </div>
     </section>
 
@@ -211,6 +272,8 @@ table.t .r { text-align: right; }
   </main>
 </div>
 <div id="tip" hidden></div>
+<div class="backdrop" id="backdrop" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-label="Strike detail" tabindex="-1"></aside>
 
 <script>
 const R = /*__REPORT__*/null;
@@ -223,7 +286,6 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const C = { gold: "#b29d6c", goldHot: "#ead39b", maroon: "#8a100b", maroonHot: "#c8261c", alert: "#ff6a4d", dim: "#a3917a", ivory: "#f2e9d8" };
 const FRESH_COL = { CONFIRMED: C.goldHot, FROZEN: C.alert, UNCONFIRMED: C.gold };
-const REASON_COL = ["#8a100b", "#c8261c", "#ff6a4d", "#6b4a3c", "#5a1512"];
 
 // ---------- shared ----------
 function setupCanvas(canvas, height) {
@@ -280,132 +342,345 @@ document.getElementById("navTargets").textContent = S.flagged ? `(${S.flagged})`
 
 // ---------- overview ----------
 document.getElementById("ov-sub").textContent = `${S.ticker} · scan #${S.id} · ${S.date.toLowerCase()} · ${S.time}`;
-const pct = (a, b) => (b ? Math.round(a / b * 100) + "%" : "—");
-document.getElementById("tiles").innerHTML = [
-  [S.seen, "strike pairs scanned", "", `${S.expiries.length} expirations`],
-  [S.usable, "passed the quality filters", "", pct(S.usable, S.seen) + " of scanned"],
-  [S.mid_flagged, `worth ≥ $${S.min_profit.toFixed(0)} at mid`, "gold", "ignoring the spread"],
-  [S.flagged, `worth ≥ $${S.min_profit.toFixed(0)} at bid/ask`, S.flagged ? "gold" : "", "real tradeable prices"],
-  [S.confirmed, "confirmed fresh", S.confirmed ? "gold" : "alert", "quotes moved since last scan"],
-].map(([n, t, c, e]) => `<div class="tile"><b class="${c}">${n}</b><span>${t}</span><em>${e}</em></div>`).join("");
 document.getElementById("summary").textContent = R.summary;
+document.getElementById("minis").innerHTML = [
+  [S.seen, "pairs scanned", ""], [S.usable, "passed filters", ""],
+  [S.flagged, "targets", S.flagged ? "gold" : ""], [S.confirmed, "confirmed", S.confirmed ? "gold" : "alert"],
+].map(([n, t, c]) => `<div class="mini"><b class="${c}">${n}</b><span>${t}</span></div>`).join("");
 
-// where the edge went
-(() => {
-  const E = R.edge, el = document.getElementById("edge");
-  if (!E.n) { el.innerHTML = `<span class="dim">No strikes passed the filters.</span>`; return; }
-  const lo = Math.min(0, E.avg_real, E.avg_mid), hi = Math.max(0, E.avg_mid, E.avg_real);
-  const pos = v => ((v - lo) / (hi - lo || 1)) * 100;
-  const bar = (a, b, col) => `<i style="left:${pos(Math.min(a, b))}%;width:${Math.max(0.6, Math.abs(pos(b) - pos(a)))}%;background:${col}"></i>`;
-  el.innerHTML = [
-    ["AT MID", bar(0, E.avg_mid, "rgba(234,211,155,.75)"), E.avg_mid],
-    ["SPREAD COST", bar(E.avg_mid, E.avg_real, C.maroonHot), -E.spread],
-    ["AT BID/ASK", bar(0, E.avg_real, E.avg_real >= 0 ? C.gold : C.maroon), E.avg_real],
-  ].map(([k, b, v]) => `<div class="row"><span class="dim">${k}</span><div class="track"><span class="zero" style="left:${pos(0)}%"></span>${b}</div><span class="v">${money(v)}</span></div>`).join("");
-  document.getElementById("edgeNote").textContent =
-    `Across ${E.n} strikes, crossing the bid/ask spread cost ${money(E.spread).replace("+", "")} per position on average. ` +
-    `${S.vanished} strike${S.vanished === 1 ? "" : "s"} looked worth $${S.min_profit.toFixed(0)}+ at mid but not at bid/ask.`;
+const CAT = Object.fromEntries(R.categories.map(c => [c.key, c]));
+const CAT_COL = { target: C.goldHot, close: C.gold, spread: C.maroonHot, fair: "#6b4a3c", rejected: "#3a1a1b" };
+const CAT_ORDER = R.categories.map(c => c.key);
+// One list of everything the scanner looked at: priced pairs, then rejected ones.
+const ITEMS = [
+  ...R.rows.map(r => ({ ...r, kind: "row", key: "r" + r.id })),
+  ...R.skipped.map((k, i) => ({ ...k, kind: "skip", key: "s" + i, cat: "rejected" })),
+];
+const itemCol = it => (it.cat === "target" ? FRESH_COL[it.fresh || "UNCONFIRMED"] : CAT_COL[it.cat]);
+const byKey = Object.fromEntries(ITEMS.map(it => [it.key, it]));
+const MONEY = Object.fromEntries(R.moneyness.map(m => [m.key, m]));
+
+const UI = { mode: "outcome", group: null, reason: null, view: "map", cam: "angle", open: null };
+function groupsFor(mode) {
+  if (mode === "outcome") return R.categories.map(c => ({ key: c.key, name: c.name, blurb: c.blurb, sw: CAT_COL[c.key] }));
+  if (mode === "expiry") return S.expiries.map(e => {
+    const its = ITEMS.filter(i => i.expiry === e), priced = its.filter(i => i.kind === "row").length;
+    return { key: e, name: shortDate(e), blurb: `${priced} priced · ${its.length - priced} rejected` };
+  });
+  return R.moneyness.map(m => ({ key: m.key, name: m.name, blurb: m.blurb }));
+}
+const inGroup = (it, mode = UI.mode, key = UI.group) =>
+  mode === "outcome" ? it.cat === key : mode === "expiry" ? it.expiry === key : it.money === key;
+const members = () => ITEMS.filter(it => inGroup(it));
+
+function pickDefault(mode) {
+  const gs = groupsFor(mode);
+  if (mode === "money") return "atm";
+  return (gs.find(g => ITEMS.some(it => inGroup(it, mode, g.key))) || gs[0] || {}).key;
+}
+
+function renderCards() {
+  document.querySelectorAll("#groupBy button").forEach(b => b.setAttribute("aria-pressed", b.dataset.mode === UI.mode));
+  document.getElementById("cards").innerHTML = groupsFor(UI.mode).map(g => {
+    const n = ITEMS.filter(it => inGroup(it, UI.mode, g.key)).length;
+    return `<button type="button" class="card ${g.key === UI.group ? "on" : ""} ${n ? "" : "zero"}" data-group="${esc(g.key)}" aria-pressed="${g.key === UI.group}"
+      ${g.sw ? `style="--sw:${g.sw}"` : ""}><b>${n}</b><span class="nm">${esc(g.name)}</span><span class="bl">${esc(g.blurb)}</span></button>`;
+  }).join("");
+}
+
+function itemHTML(it) {
+  const col = itemCol(it);
+  const title = `${esc(shortDate(it.expiry))} · <b>${it.strike}</b>`;
+  if (it.kind === "skip") return `<button type="button" class="item ${UI.open === it.key ? "sel" : ""}" data-key="${it.key}"><i style="background:${col};border:1px solid ${C.dim}"></i>
+    <span class="k">${title} <span>· rejected</span></span><span class="v dim">${esc(it.reason)}</span><span class="w">${esc(it.why)}</span></button>`;
+  const tag = UI.mode === "outcome" ? `<span>· ${it.strategy}</span>` : `<span>· ${esc(CAT[it.cat].name.toLowerCase())}</span>`;
+  return `<button type="button" class="item ${UI.open === it.key ? "sel" : ""}" data-key="${it.key}"><i style="background:${col}"></i>
+    <span class="k">${title} ${tag}</span><span class="v"><span class="dim">${money(it.mid)} →</span> <span style="color:${it.real >= S.min_profit ? C.goldHot : it.real > 0 ? C.gold : C.maroonHot}">${money(it.real)}</span></span>
+    <span class="w">${esc(it.why)}</span></button>`;
+}
+
+function mixBar(its) {
+  const counts = CAT_ORDER.map(k => [k, its.filter(i => i.cat === k).length]).filter(([, n]) => n);
+  return `<div class="mix">${counts.map(([k, n]) => `<i style="flex:${n};background:${CAT_COL[k]}" title="${esc(CAT[k].name)}: ${n}"></i>`).join("")}</div>
+    <div class="chips">${counts.map(([k, n]) => `<span class="chip" style="border-color:${CAT_COL[k]}">${n} ${esc(CAT[k].name)}</span>`).join("")}</div>`;
+}
+
+function listHead(its) {
+  const priced = its.filter(i => i.kind === "row");
+  const avg = f => priced.reduce((a, i) => a + f(i), 0) / (priced.length || 1);
+  if (UI.mode !== "outcome") {
+    const name = UI.mode === "expiry" ? `Options expiring ${shortDate(UI.group)}` : MONEY[UI.group].name;
+    const best = priced.slice().sort((a, b) => b.real - a.real)[0];
+    return `<p><b>${esc(name)}:</b> ${its.length} strike pairs. ${best ? `Best at bid/ask: ${shortDate(best.expiry)} ${best.strike} at ${money(best.real)}.` : "None could be priced."}</p>${mixBar(its)}`;
+  }
+  switch (UI.group) {
+    case "target": return `<p><b>These clear the $${S.min_profit.toFixed(2)} bar at prices you could really trade at.</b> ${S.confirmed} of ${its.length} passed the freshness check. Open one to see the trade, the profit build and the checks.</p>`;
+    case "close": return `<p><b>Real money at bid/ask, but under $${S.min_profit.toFixed(2)} per position.</b> Small enough that slippage or a one-cent quote change would wipe it out.</p>`;
+    case "spread": return `<p><b>These looked worth $${S.min_profit.toFixed(0)}+ using mid prices but lose money at bid/ask.</b> On average they showed ${money(avg(i => i.mid))} at mid; crossing the spread cost $${avg(i => i.mid - i.real).toFixed(2)} each. This is the main reason "free money" on a screen isn't real.</p>`;
+    case "fair": return `<p><b>Priced in line with parity.</b> No meaningful edge even at mid, so there's nothing to trade. Across all ${R.edge.n} priced strikes, the spread cost $${R.edge.spread.toFixed(2)} per position on average.</p>`;
+    case "rejected": {
+      const reasons = R.rejects.map(r => `<button type="button" class="chip" data-reason="${esc(r.reason)}" aria-pressed="${UI.reason === r.reason}">${esc(r.reason)} · ${r.count}</button>`).join("");
+      return `<p><b>Quotes too thin or old to trust, so the scanner never priced these.</b> Filters: open interest ≥ ${S.min_oi}, spread ≤ ${S.max_spread_pct.toFixed(0)}% of mid, traded in the last ${S.stale_days} days, non-zero bid. Tap a reason to filter.</p><div class="chips">${reasons}</div>`;
+    }
+  }
+  return "";
+}
+
+const LIST_CAP = 150;
+function renderList() {
+  let its = members();
+  const g = groupsFor(UI.mode).find(g => g.key === UI.group);
+  document.getElementById("listTitle").innerHTML = `${esc((g ? g.name : "").toUpperCase())} <span class="dim">· ${its.length}</span>`;
+  document.getElementById("listHead").innerHTML = listHead(its);
+  if (UI.mode === "outcome" && UI.group === "rejected" && UI.reason) its = its.filter(i => i.reason === UI.reason);
+  its.sort((a, b) => (a.kind !== b.kind ? (a.kind === "row" ? -1 : 1) : a.kind === "row" ? b.real - a.real : a.expiry.localeCompare(b.expiry) || a.strike - b.strike));
+  const el = document.getElementById("list");
+  el.innerHTML = its.length ? its.slice(0, LIST_CAP).map(itemHTML).join("") + (its.length > LIST_CAP ? `<div class="more">+ ${its.length - LIST_CAP} more, find them on the map</div>` : "")
+    : `<p class="note" style="margin:0">Nothing in this group this scan.</p>`;
+}
+
+function renderLegend() {
+  document.getElementById("mapLegend").innerHTML = R.categories.map(c =>
+    `<span><i style="background:${CAT_COL[c.key]};${c.key === "rejected" ? `border:1px solid ${C.dim}` : ""}"></i>${esc(c.name.toLowerCase())}</span>`).join("") +
+    (R.targets.some(t => t.freshness === "FROZEN") ? `<span><i style="background:${C.alert}"></i>target, frozen quote</span>` : "") + `<span>┆ ${esc(S.ticker)} price</span>`;
+  document.getElementById("mapHint").textContent = UI.view === "map"
+    ? "Each box is one strike pair. Rows are expirations, left to right is strike price. The selected group is lit; click any box for detail."
+    : "Pillar height is profit at bid/ask per position. The flat plane is the $" + S.min_profit.toFixed(0) + " bar. Rejected strikes aren't shown (they were never priced). Click a pillar for detail.";
+}
+
+function renderAll() { renderCards(); renderList(); renderLegend(); drawExplorer(); }
+
+// strike map (2D)
+const strikeMap = (() => {
+  const canvas = document.getElementById("map");
+  let hits = [];
+  function draw() {
+    const exps = S.expiries, ROW = 44, TOP = 28, AXIS = 28;
+    const [g, w, h] = setupCanvas(canvas, TOP + Math.max(1, exps.length) * ROW + AXIS);
+    hits = [];
+    if (!ITEMS.length) { text(g, "NO STRIKES THIS SCAN", w / 2, h / 2, C.dim, 14, "center"); return; }
+    const L = 66, Rm = 12;
+    const smin = Math.min(...ITEMS.map(i => i.strike)), smax = Math.max(...ITEMS.map(i => i.strike));
+    const x = s => L + (smax === smin ? 0.5 : (s - smin) / (smax - smin)) * (w - L - Rm);
+    if (S.stock_mid >= smin && S.stock_mid <= smax) {
+      g.strokeStyle = "rgba(234,211,155,.7)"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x(S.stock_mid), TOP - 6); g.lineTo(x(S.stock_mid), h - AXIS + 2); g.stroke(); g.setLineDash([]);
+      text(g, `${S.ticker} ${S.stock_mid.toFixed(2)}`, Math.min(w - 60, Math.max(L + 40, x(S.stock_mid))), TOP - 12, C.goldHot, 11, "center");
+    }
+    exps.forEach((e, k) => {
+      const y0 = TOP + k * ROW + 6, ch = ROW - 14;
+      text(g, shortDate(e), 4, y0 + ch / 2 + 4, C.goldHot, 12);
+      g.strokeStyle = "rgba(178,157,108,.12)"; g.beginPath(); g.moveTo(L, y0 + ch + 6); g.lineTo(w - Rm, y0 + ch + 6); g.stroke();
+      const its = ITEMS.filter(i => i.expiry === e).sort((a, b) => a.strike - b.strike);
+      const xs = its.map(i => x(i.strike));
+      const gap = xs.length > 1 ? Math.min(...xs.slice(1).map((v, i) => v - xs[i]).filter(d => d > 0.5)) : 20;
+      const cw = Math.max(3, Math.min(16, (isFinite(gap) ? gap : 20) * 0.78));
+      // dimmed first, lit on top
+      const order = its.map(it => ({ it, lit: inGroup(it) })).sort((a, b) => a.lit - b.lit);
+      for (const { it, lit } of order) {
+        const cx = x(it.strike), col = itemCol(it);
+        g.globalAlpha = lit ? 1 : 0.16;
+        g.fillStyle = col; g.fillRect(cx - cw / 2, y0, cw, ch);
+        if (it.kind === "skip") { g.strokeStyle = C.dim; g.lineWidth = 1; g.strokeRect(cx - cw / 2 + 0.5, y0 + 0.5, cw - 1, ch - 1); }
+        if (lit && it.cat === "target") { g.shadowColor = col; g.shadowBlur = 12; g.fillRect(cx - cw / 2, y0, cw, ch); g.shadowBlur = 0; }
+        g.globalAlpha = 1;
+        if (UI.open === it.key) { g.strokeStyle = C.ivory; g.lineWidth = 2; g.strokeRect(cx - cw / 2 - 3, y0 - 3, cw + 6, ch + 6); }
+        hits.push({ x0: cx - Math.max(cw, 6) / 2, x1: cx + Math.max(cw, 6) / 2, y0, y1: y0 + ch, it });
+      }
+    });
+    const sStep = [1, 2, 5, 10, 20, 25, 50, 100, 200].find(s => (smax - smin) / s <= Math.max(4, (w - L) / 70)) || 200;
+    for (let s = Math.ceil(smin / sStep) * sStep; s <= smax; s += sStep) text(g, s, x(s), h - 8, C.dim, 11, "center");
+  }
+  const at = e => { const b = canvas.getBoundingClientRect(), mx = e.clientX - b.left, my = e.clientY - b.top;
+    let best = null, bd = 1e9; for (const h of hits) if (my >= h.y0 && my <= h.y1) { const d = Math.abs((h.x0 + h.x1) / 2 - mx); if (d <= Math.max(5, (h.x1 - h.x0) / 2 + 2) && d < bd) { bd = d; best = h.it; } } return best; };
+  canvas.addEventListener("pointermove", e => { const it = at(e); it ? showTip(itemTip(it), e.clientX, e.clientY) : hideTip(); });
+  canvas.addEventListener("pointerleave", hideTip);
+  canvas.addEventListener("click", e => { const it = at(e); if (it) openDrawer(it.key); });
+  return { draw };
 })();
 
-// rejection strip
-(() => {
-  const items = [...R.rejects.map((r, i) => ({ k: r.reason, n: r.count, col: REASON_COL[i % REASON_COL.length] })), { k: "passed", n: S.usable, col: C.goldHot }];
-  const tot = items.reduce((s, i) => s + i.n, 0) || 1;
-  document.getElementById("strip").innerHTML = items.filter(i => i.n).map(i => `<i style="flex:${i.n};background:${i.col}" title="${esc(i.k)}: ${i.n}"></i>`).join("");
-  document.getElementById("rlegend").innerHTML = items.map(i => `<span><i style="background:${i.col}"></i><span>${esc(i.k)}</span><em>${i.n} · ${Math.round(i.n / tot * 100)}%</em></span>`).join("");
-})();
+function itemTip(it) {
+  if (it.kind === "skip") return `<b>${esc(shortDate(it.expiry))} · strike ${it.strike}</b> · <span style="color:${C.dim}">REJECTED</span><br>${esc(it.why)}`;
+  return rowTip(it) + `<br><span style="color:${itemCol(it)}">${esc(CAT[it.cat].name.toUpperCase())}</span>`;
+}
 
-// 3D terrain
+// 3D view: fixed camera presets, no free drag
+const CAMS = { angle: { yaw: -0.62, pitch: 0.44 }, front: { yaw: 0, pitch: 0.1 }, side: { yaw: -1.3, pitch: 0.22 }, top: { yaw: 0, pitch: 1.3 } };
 const terrain = (() => {
   const canvas = document.getElementById("terrain");
   const rows = R.rows, exps = S.expiries.filter(e => rows.some(r => r.expiry === e));
-  const view = { yaw: -0.62, pitch: 0.44, zoom: 1 };
-  const home = { ...view };
   let hits = [];
-  document.getElementById("terrainLegend").innerHTML = rows.length ? `
-    <span><i style="background:${C.maroonHot}"></i>loss at bid/ask</span>
-    <span><i style="background:${C.gold}"></i>profit, under the bar</span>
-    <span><i style="border:1.5px solid ${C.goldHot}; transform:rotate(45deg) scale(.8)"></i>profit at mid</span>
-    <span><i style="background:rgba(234,211,155,.35); border:1px solid ${C.goldHot}"></i>$${S.min_profit.toFixed(0)} flag plane</span>` : "";
-  if (!rows.length) return { draw() { const [g, w, h] = setupCanvas(canvas); text(g, "NO STRIKES PASSED THE FILTERS", w / 2, h / 2, C.dim, 14, "center"); } };
-
+  if (!rows.length) return { draw() { const [g, w, h] = setupCanvas(canvas, 460); text(g, "NO STRIKES PASSED THE FILTERS", w / 2, h / 2, C.dim, 14, "center"); } };
   const smin = Math.min(...rows.map(r => r.strike)), smax = Math.max(...rows.map(r => r.strike));
-  const abs = rows.flatMap(r => [Math.abs(r.real), Math.abs(r.mid)]).sort((a, b) => a - b);
+  const abs = rows.map(r => Math.abs(r.real)).sort((a, b) => a - b);
   const p95 = abs[Math.floor(0.95 * (abs.length - 1))];
   const cap = Math.max(p95, ...rows.filter(r => r.flag).map(r => Math.abs(r.real)), S.min_profit * 4, 10) * 1.1;
   const X = s => (smax === smin ? 0 : ((s - smin) / (smax - smin)) * 2.2 - 1.1);
   const zStep = 0.42, zHalf = ((exps.length - 1) / 2) * zStep + 0.28;
   const Z = e => (exps.indexOf(e) - (exps.length - 1) / 2) * zStep;
   const Y = v => (Math.max(-cap, Math.min(cap, v)) / cap) * 0.72;
-
   function draw() {
-    const [g, w, h] = setupCanvas(canvas);
-    const F = Math.min(w * 0.62, h * 1.25) * 1.55 * view.zoom;
+    const view = CAMS[UI.cam];
+    const [g, w, h] = setupCanvas(canvas, 460);
+    const F = Math.min(w * 0.62, h * 1.25) * 1.5;
     const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
-    const P = ([x, y, z]) => { const x1 = x * cy - z * sy, z1 = x * sy + z * cy; const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp; const k = F / (3.4 + z2); return [w / 2 + x1 * k, h / 2 + 20 - y2 * k, z2]; };
+    const P = ([x, y, z]) => { const x1 = x * cy - z * sy, z1 = x * sy + z * cy; const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp; const k = F / (3.4 + z2); return [w / 2 + x1 * k, h / 2 + 10 - y2 * k, z2]; };
     const line = (a, b, col, lw = 1, dash) => { const p = P(a), q = P(b); g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash || []); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); g.setLineDash([]); };
     const poly = (pts, fill, stroke) => { const q = pts.map(P); g.beginPath(); q.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); } };
     hits = [];
-    // floor
     poly([[-1.15, 0, -zHalf], [1.15, 0, -zHalf], [1.15, 0, zHalf], [-1.15, 0, zHalf]], "rgba(60,14,14,.28)", "rgba(178,157,108,.35)");
-    for (let i = 0; i <= 23; i++) { const x = -1.15 + i * 0.1; line([x, 0, -zHalf], [x, 0, zHalf], "rgba(178,157,108,0.10)"); }
     exps.forEach(e => line([-1.15, 0, Z(e)], [1.15, 0, Z(e)], "rgba(178,157,108,0.18)"));
-    // stock price line
-    if (S.stock_mid >= smin && S.stock_mid <= smax) {
-      line([X(S.stock_mid), 0, -zHalf], [X(S.stock_mid), 0, zHalf], "rgba(234,211,155,.75)", 1.2, [5, 4]);
-      const p = P([X(S.stock_mid), 0, -zHalf - 0.08]); text(g, `${S.ticker} ${S.stock_mid.toFixed(2)}`, p[0], p[1] + 14, C.goldHot, 11, "center");
-    }
-    // y axis
+    if (S.stock_mid >= smin && S.stock_mid <= smax) line([X(S.stock_mid), 0, -zHalf], [X(S.stock_mid), 0, zHalf], "rgba(234,211,155,.75)", 1.2, [5, 4]);
     const ax = [-1.15, 0, -zHalf];
     line([ax[0], Y(-cap), ax[2]], [ax[0], Y(cap), ax[2]], "rgba(163,145,122,.55)");
     const step = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find(s => cap / s <= 3) || 1000;
-    for (let v = -Math.floor(cap / step) * step; v <= cap; v += step) {
-      const p = P([ax[0], Y(v), ax[2]]); line([ax[0], Y(v), ax[2]], [ax[0] - 0.03, Y(v), ax[2]], C.dim);
-      text(g, v === 0 ? "$0" : (v > 0 ? "+" : "−") + Math.abs(v), p[0] - 8, p[1] + 4, C.dim, 11, "right");
-    }
-    // flag plane
+    for (let v = -Math.floor(cap / step) * step; v <= cap; v += step) { const p = P([ax[0], Y(v), ax[2]]); text(g, v === 0 ? "$0" : (v > 0 ? "+" : "−") + Math.abs(v), p[0] - 8, p[1] + 4, C.dim, 11, "right"); }
     poly([[-1.15, Y(S.min_profit), -zHalf], [1.15, Y(S.min_profit), -zHalf], [1.15, Y(S.min_profit), zHalf], [-1.15, Y(S.min_profit), zHalf]], "rgba(234,211,155,0.07)", "rgba(234,211,155,0.5)");
-    // pillars, far to near
-    const items = rows.map(r => ({ r, d: P([X(r.strike), 0, Z(r.expiry)])[2] })).sort((a, b) => b.d - a.d);
-    for (const { r } of items) {
-      const x = X(r.strike), z = Z(r.expiry);
-      const col = r.flag ? FRESH_COL[r.fresh || "UNCONFIRMED"] : r.real < 0 ? C.maroonHot : C.gold;
-      line([x, Y(r.real), z], [x, Y(r.mid), z], "rgba(178,157,108,0.5)", 1, [2, 3]);
-      g.shadowColor = col; g.shadowBlur = r.flag ? 18 : 5;
-      line([x, 0, z], [x, Y(r.real), z], col, r.flag ? 5 : 3);
-      g.shadowBlur = 0;
-      const top = P([x, Y(r.real), z]), m = P([x, Y(r.mid), z]);
-      if (Math.abs(r.real) > cap) text(g, r.real < 0 ? "▼" : "▲", top[0], top[1] + (r.real < 0 ? 12 : -4), C.alert, 11, "center");
-      g.strokeStyle = C.goldHot; g.lineWidth = 1.2; g.beginPath(); g.moveTo(m[0], m[1] - 4); g.lineTo(m[0] + 4, m[1]); g.lineTo(m[0], m[1] + 4); g.lineTo(m[0] - 4, m[1]); g.closePath(); g.stroke();
-      hits.push({ x: top[0], y: top[1], r }, { x: m[0], y: m[1], r });
-      if (r.flag) {
-        g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.arc(top[0], top[1], 13, 0, 7); g.stroke();
-        g.beginPath(); g.moveTo(top[0] + 11, top[1] - 8); g.lineTo(top[0] + 44, top[1] - 38); g.lineTo(top[0] + 60, top[1] - 38); g.stroke();
-        text(g, `${r.strike} · ${shortDate(r.expiry)} · ${money(r.real)} · ${r.fresh || "UNCONFIRMED"}`, top[0] + 64, top[1] - 34, col, 12);
-      }
+    const items = rows.map(r => ({ it: byKey["r" + r.id], d: P([X(r.strike), 0, Z(r.expiry)])[2] })).sort((a, b) => b.d - a.d);
+    for (const { it } of items) {
+      const x = X(it.strike), z = Z(it.expiry), col = itemCol(it), lit = inGroup(it);
+      g.globalAlpha = lit ? 1 : 0.3;
+      if (lit) { g.shadowColor = col; g.shadowBlur = it.cat === "target" ? 16 : 4; }
+      line([x, 0, z], [x, Y(it.real), z], col, it.cat === "target" ? 5 : 3);
+      g.shadowBlur = 0; g.globalAlpha = 1;
+      const top = P([x, Y(it.real), z]);
+      if (lit && Math.abs(it.real) > cap) text(g, it.real < 0 ? "▼" : "▲", top[0], top[1] + (it.real < 0 ? 12 : -4), C.alert, 11, "center");
+      if (UI.open === it.key) { g.strokeStyle = C.ivory; g.lineWidth = 2; g.beginPath(); g.arc(top[0], top[1], 9, 0, 7); g.stroke(); }
+      hits.push({ x: top[0], y: top[1], it });
+      if (it.cat === "target" && lit) text(g, `${it.strike} · ${shortDate(it.expiry)} · ${money(it.real)}`, top[0] + 10, top[1] - 10, col, 12);
     }
     exps.forEach(e => { const p = P([1.2, 0, Z(e)]); text(g, shortDate(e), p[0] + 4, p[1] + 4, C.goldHot, 12); });
     const sStep = [1, 2, 5, 10, 20, 25, 50, 100].find(s => (smax - smin) / s <= 8) || 100;
     for (let s = Math.ceil(smin / sStep) * sStep; s <= smax; s += sStep) { const p = P([X(s), 0, zHalf + 0.1]); text(g, s, p[0], p[1] + 12, C.dim, 11, "center"); }
   }
-
-  let drag = null;
-  canvas.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch }; canvas.setPointerCapture(e.pointerId); hideTip(); });
-  canvas.addEventListener("pointerup", () => (drag = null));
-  canvas.addEventListener("pointermove", e => {
-    if (drag) {
-      view.yaw = drag.yaw + (e.clientX - drag.x) * 0.008;
-      view.pitch = Math.max(0.08, Math.min(1.25, drag.pitch + (e.clientY - drag.y) * 0.006));
-      draw(); return;
-    }
-    const b = canvas.getBoundingClientRect(), h = nearest(hits, e.clientX - b.left, e.clientY - b.top);
-    h ? showTip(rowTip(h.r), e.clientX, e.clientY) : hideTip();
-  });
+  const at = e => { const b = canvas.getBoundingClientRect(); const h = nearest(hits.filter(h => inGroup(h.it)), e.clientX - b.left, e.clientY - b.top) || nearest(hits, e.clientX - b.left, e.clientY - b.top, 8); return h && h.it; };
+  canvas.addEventListener("pointermove", e => { const it = at(e); it ? showTip(itemTip(it), e.clientX, e.clientY) : hideTip(); });
   canvas.addEventListener("pointerleave", hideTip);
-  canvas.addEventListener("wheel", e => { e.preventDefault(); view.zoom = Math.max(0.6, Math.min(2.4, view.zoom * (e.deltaY < 0 ? 1.08 : 0.93))); draw(); }, { passive: false });
-  document.getElementById("terrainReset").addEventListener("click", () => { Object.assign(view, home); draw(); });
+  canvas.addEventListener("click", e => { const it = at(e); if (it) openDrawer(it.key); });
   return { draw };
 })();
+
+function drawExplorer() {
+  const is3d = UI.view === "3d";
+  document.getElementById("map").hidden = is3d; document.getElementById("terrain").hidden = !is3d;
+  document.getElementById("camBtns").hidden = !is3d;
+  document.getElementById("mapTitle").textContent = is3d ? "3D PROFIT VIEW" : "STRIKE MAP";
+  document.querySelectorAll("[data-view]").forEach(b => b.setAttribute("aria-pressed", b.dataset.view === UI.view));
+  document.querySelectorAll("[data-cam]").forEach(b => b.setAttribute("aria-pressed", b.dataset.cam === UI.cam));
+  if (!document.getElementById("overview").classList.contains("on")) return;
+  is3d ? terrain.draw() : strikeMap.draw();
+}
+
+document.getElementById("groupBy").addEventListener("click", e => {
+  const b = e.target.closest("button[data-mode]"); if (!b) return;
+  UI.mode = b.dataset.mode; UI.group = pickDefault(UI.mode); UI.reason = null; renderAll();
+});
+document.getElementById("cards").addEventListener("click", e => {
+  const b = e.target.closest("[data-group]"); if (!b) return;
+  UI.group = b.dataset.group; UI.reason = null; renderAll();
+});
+document.getElementById("listHead").addEventListener("click", e => {
+  const b = e.target.closest("[data-reason]"); if (!b) return;
+  UI.reason = UI.reason === b.dataset.reason ? null : b.dataset.reason; renderList();
+});
+document.getElementById("list").addEventListener("click", e => { const b = e.target.closest("[data-key]"); if (b) openDrawer(b.dataset.key); });
+document.getElementById("viewBtns").addEventListener("click", e => {
+  const v = e.target.closest("[data-view]"), c = e.target.closest("[data-cam]");
+  if (v) UI.view = v.dataset.view; if (c) UI.cam = c.dataset.cam;
+  if (v || c) { renderLegend(); drawExplorer(); }
+});
+
+// ---------- shared detail pieces (drawer + targets page) ----------
+function legsHTML(legs) {
+  return `<div class="legs">${legs.map(l => `<div class="leg ${l.side === "BUY" ? "" : "sell"}"><span class="side">${l.side}</span><span>${esc(l.what)}</span><span>@ ${px(l.price)}</span></div>`).join("")}</div>`;
+}
+function checksHTML(checks) {
+  return checks.map(c => `<div class="check"><i class="${c.ok === true ? "gold" : c.ok === false ? "alert" : "dim"}">${c.ok === true ? "✓" : c.ok === false ? "✗" : "i"}</i><span>${esc(c.text)}</span></div>`).join("");
+}
+function waterfallHTML(build, totalCol) {
+  let run = 0; const pts = [0];
+  build.forEach(s => { if (!s.total) { run += s.value; pts.push(run); } });
+  const total = build[build.length - 1].value;
+  const lo = Math.min(0, ...pts, total), hi = Math.max(0, ...pts, total), pos = v => ((v - lo) / (hi - lo || 1)) * 100;
+  run = 0;
+  return `<div class="wf">${build.map(s => {
+    const a = s.total ? 0 : run, b = s.total ? s.value : run + s.value; if (!s.total) run = b;
+    const col = s.total ? totalCol : s.value < 0 ? C.maroonHot : C.gold;
+    return `<div class="row"><div class="top2"><span>${esc(s.label)}</span><span style="color:${s.total ? col : C.ivory}">${money(s.value)}</span></div>
+      <div class="track"><i style="left:${pos(Math.min(a, b))}%;width:${Math.max(0.5, Math.abs(pos(b) - pos(a)))}%;background:${col}"></i><i style="left:${pos(0)}%;width:1px;background:${C.dim}"></i></div>
+      ${s.help ? `<div class="help">${esc(s.help)}</div>` : ""}</div>`;
+  }).join("")}</div>`;
+}
+function compareHTML(t) {
+  if (!t.compare) return `<p class="note" style="margin:0">No usable quote for this strike in a ${esc(S.ticker)} scan from the ${S.window_min} minutes before this one, so there's nothing to compare against. Run <span class="mono gold">python -m pcp scan</span> again within ${S.window_min} minutes to confirm it.</p>`;
+  return `<div class="scroll"><table class="t"><thead><tr><th></th><th class="r">SCAN #${t.compare.prev_scan}<br>${esc(t.compare.prev_time)}</th><th class="r">SCAN #${S.id}<br>${esc(S.time.replace(" ET", ""))}</th><th class="r">CHANGE</th></tr></thead><tbody>` +
+    t.compare.rows.map(c => { const d = c.now - c.prev; return `<tr><td>${esc(c.label)}</td><td class="r">${px(c.prev)}</td><td class="r">${px(c.now)}</td>
+      <td class="r chg" style="color:${Math.abs(d) < 0.005 ? C.alert : C.goldHot}">${Math.abs(d) < 0.005 ? "NO CHANGE" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(2)}</td></tr>`; }).join("") + "</tbody></table></div>";
+}
+function bandHTML(r) {
+  const LO = -0.8, HI = 1.8, wdt = r.hi - r.lo || 1e-9, p = (r.cp - r.lo) / wdt;
+  const pos = v => ((Math.max(LO, Math.min(HI, v)) - LO) / (HI - LO)) * 100;
+  const where = r.out < 0 ? `<b>below</b> the range: before costs, a reversal would profit` : r.out > 0 ? `<b>above</b> the range: before costs, a conversion would profit` : `<b>inside</b> the range: no parity violation at mid`;
+  return `<p class="prose">Call − put at mid is <b>${r.cp.toFixed(3)}</b>. American parity allows ${r.lo.toFixed(3)} to ${r.hi.toFixed(3)}. It sits ${where}.</p>
+    <div class="band"><span class="box" style="left:${pos(0)}%;width:${pos(1) - pos(0)}%"></span><span class="dot" style="left:${pos(p)}%;background:${r.out ? C.alert : C.goldHot}"></span></div>
+    <div class="blab"><span>${p < LO ? "◀ further below" : ""}</span><span>allowed range</span><span>${p > HI ? "further above ▶" : ""}</span></div>`;
+}
+
+// ---------- detail drawer ----------
+const drawer = document.getElementById("drawer"), backdrop = document.getElementById("backdrop");
+let lastFocus = null;
+function openDrawer(key) {
+  const it = byKey[key]; if (!it) return;
+  if (!UI.open) lastFocus = document.activeElement;
+  UI.open = key;
+  const head = `<div class="dtop"><span class="label">Strike detail · scan #${S.id}</span><button type="button" id="drawerClose">✕ CLOSE</button></div>
+    <div><h3>${esc(shortDate(it.expiry))} · STRIKE ${it.strike}</h3></div>`;
+  if (it.kind === "skip") {
+    drawer.innerHTML = head + `<div><span class="chip" style="border-color:${C.dim}">REJECTED · ${esc(it.reason)}</span></div>
+      <p class="why">${esc(it.why)}</p>
+      <section><h4>WHAT THIS MEANS</h4><p class="prose">The scanner checks both the call and the put before doing any math. If either leg fails a filter, the pair is set aside: <b>a profit calculated from a thin or old quote isn't one you could actually trade.</b></p>
+      <p class="prose">Filters: open interest ≥ ${S.min_oi}, spread ≤ ${S.max_spread_pct.toFixed(0)}% of mid, traded in the last ${S.stale_days} days, and a bid above zero. This pair failed on the <b>${esc(it.leg || "option")}</b>.</p></section>`;
+  } else {
+    const t = R.targets.find(t => t.row === it.id);
+    const col = itemCol(it);
+    drawer.innerHTML = head + `<div class="dhead"><span class="big" style="color:${col}">${money(it.real)}</span><span class="chip" style="border-color:${col};color:${col}">${esc(CAT[it.cat].name)}${it.fresh ? " · " + it.fresh : ""}</span></div>
+      <div class="label">per position at bid/ask · ${money(it.mid)} at mid · best trade: ${it.strategy}</div>
+      <p class="why">${esc(it.why)}</p>
+      <section><h4>THE TRADE (${it.strategy.toUpperCase()})</h4>${legsHTML(it.legs)}
+        <p class="prose">${it.strategy === "conversion" ? "Buy the stock and the put, sell the call. At expiry you deliver the shares for the strike price no matter where the stock ends up." : "Short the stock, sell the put, buy the call. At expiry you buy the shares back at the strike price no matter where the stock ends up."}</p></section>
+      <section><h4>QUOTES</h4><table class="t"><tbody>
+        <tr><td>Call bid / ask</td><td class="r">${px(it.cb)} / ${px(it.ca)}</td></tr>
+        <tr><td>Put bid / ask</td><td class="r">${px(it.pb)} / ${px(it.pa)}</td></tr>
+        <tr><td>${esc(S.ticker)} bid / ask</td><td class="r">${px(S.stock_bid)} / ${px(S.stock_ask)}</td></tr>
+        <tr><td>Conversion at bid/ask</td><td class="r" style="color:${it.conv >= 0 ? C.gold : C.maroonHot}">${money(it.conv)}</td></tr>
+        <tr><td>Reversal at bid/ask</td><td class="r" style="color:${it.rev >= 0 ? C.gold : C.maroonHot}">${money(it.rev)}</td></tr>
+      </tbody></table></section>
+      <section><h4>PROFIT BUILD · $ PER POSITION</h4>${waterfallHTML(it.build, col)}</section>
+      <section><h4>PARITY BAND</h4>${bandHTML(it)}</section>
+      ${t ? `<section><h4>PRE-TRADE CHECKS</h4>${checksHTML(t.checks)}</section><section><h4>QUOTE FRESHNESS</h4>${compareHTML(t)}<p style="margin:12px 0 0"><a class="golink" href="#targets">OPEN ON TARGETS PAGE →</a></p></section>`
+        : `<section><h4>RISKS</h4>${checksHTML([
+          { ok: it.early ? false : true, text: it.early ? (it.strategy === "conversion" ? "Short call could be assigned early before the ex-dividend date" : "Short put is deep in the money and could be assigned early") : "Low early-assignment risk on the short option" },
+          it.pv_div ? { ok: null, text: `Dividend before expiry (${it.div_source}), worth $${it.pv_div.toFixed(2)}/share today. Already counted above.` } : { ok: true, text: "No dividend expected before expiry" },
+        ])}</section>`}`;
+  }
+  drawer.hidden = false; backdrop.hidden = false; drawer.scrollTop = 0;
+  document.getElementById("drawerClose").addEventListener("click", closeDrawer);
+  document.getElementById("drawerClose").focus();
+  document.querySelectorAll(".item").forEach(b => b.classList.toggle("sel", b.dataset.key === key));
+  drawExplorer();
+}
+function closeDrawer() {
+  if (!UI.open) return;
+  UI.open = null; drawer.hidden = true; backdrop.hidden = true; hideTip();
+  document.querySelectorAll(".item.sel").forEach(b => b.classList.remove("sel"));
+  drawExplorer();
+  if (lastFocus && document.contains(lastFocus)) lastFocus.focus();
+}
+backdrop.addEventListener("click", closeDrawer);
+drawer.addEventListener("click", e => { if (e.target.closest(".golink")) closeDrawer(); });
+addEventListener("keydown", e => { if (e.key === "Escape") closeDrawer(); });
+
+UI.group = pickDefault("outcome");
+renderCards(); renderList(); renderLegend();
 
 // ---------- targets ----------
 document.getElementById("tg-sub").textContent =
@@ -418,45 +693,23 @@ document.getElementById("tg-sub").textContent =
       <p>${best ? `No strike pair made at least $${S.min_profit.toFixed(2)} per position at real bid/ask prices. The closest was the ${esc(shortDate(best.expiry))} ${best.strike} ${best.strategy} at ${money(best.real)} (it would show ${money(best.mid)} at mid). The near-misses table below shows the rest.` : "No strike pairs passed the quality filters, so there was nothing to evaluate."}</p></div>`;
     return;
   }
-  box.innerHTML = R.targets.map(t => {
-    const legs = t.legs.map(l => `<div class="leg ${l.side === "BUY" ? "" : "sell"}"><span class="side">${l.side}</span><span>${esc(l.what)}</span><span>@ ${px(l.price)}</span></div>`).join("");
-    const checks = t.checks.map(c => `<div class="check"><i class="${c.ok === true ? "gold" : c.ok === false ? "alert" : "dim"}">${c.ok === true ? "✓" : c.ok === false ? "✗" : "i"}</i><span>${esc(c.text)}</span></div>`).join("");
-    // waterfall: running total, bars from previous total to new total
-    let run = 0; const pts = [0];
-    t.build.forEach(s => { if (!s.total) { run += s.value; pts.push(run); } });
-    const lo = Math.min(0, ...pts, t.profit), hi = Math.max(0, ...pts, t.profit), pos = v => ((v - lo) / (hi - lo || 1)) * 100;
-    run = 0;
-    const wf = t.build.map(s => {
-      const a = s.total ? 0 : run, b = s.total ? s.value : run + s.value; if (!s.total) run = b;
-      const col = s.total ? FRESH_COL[t.freshness] : s.value < 0 ? C.maroonHot : C.gold;
-      return `<div class="row"><div class="top2"><span>${esc(s.label)}</span><span style="color:${s.total ? col : C.ivory}">${money(s.value)}</span></div>
-        <div class="track"><i style="left:${pos(Math.min(a, b))}%;width:${Math.max(0.5, Math.abs(pos(b) - pos(a)))}%;background:${col}"></i><i style="left:${pos(0)}%;width:1px;background:${C.dim}"></i></div>
-        ${s.help ? `<div class="help">${esc(s.help)}</div>` : ""}</div>`;
-    }).join("");
-    let fresh;
-    if (t.compare) {
-      fresh = `<table class="t"><thead><tr><th></th><th class="r">SCAN #${t.compare.prev_scan}<br>${esc(t.compare.prev_time)}</th><th class="r">SCAN #${S.id}<br>${esc(S.time.replace(" ET", ""))}</th><th class="r">CHANGE</th></tr></thead><tbody>` +
-        t.compare.rows.map(c => { const d = c.now - c.prev; return `<tr><td>${esc(c.label)}</td><td class="r">${px(c.prev)}</td><td class="r">${px(c.now)}</td>
-          <td class="r chg" style="color:${Math.abs(d) < 0.005 ? C.alert : C.goldHot}">${Math.abs(d) < 0.005 ? "NO CHANGE" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(2)}</td></tr>`; }).join("") + "</tbody></table>";
-    } else {
-      fresh = `<p class="note" style="margin:0">No usable quote for this strike in a ${esc(S.ticker)} scan from the ${S.window_min} minutes before this one, so there's nothing to compare against. Run <span class="mono gold">python -m pcp scan</span> again within ${S.window_min} minutes to confirm it.</p>`;
-    }
-    return `<div class="p dossier">
+  box.innerHTML = R.targets.map(t => `<div class="p dossier">
       <div><h2>DOSSIER · ${esc(shortDate(t.expiry))} · STRIKE ${t.strike} · ${t.strategy.toUpperCase()}</h2>
         <div class="dhead"><span class="big" style="color:${FRESH_COL[t.freshness]}">${money(t.profit)}</span><span class="badge b-${t.freshness}">${t.freshness}</span></div>
         <div class="label">per position at bid/ask · ${money(t.mid)} at mid</div>
-        <div class="legs">${legs}</div><div class="label" style="margin-bottom:4px">Pre-trade checks</div>${checks}</div>
-      <div><h2>PROFIT BUILD <span class="dim">· $ PER POSITION</span></h2><div class="wf">${wf}</div></div>
-      <div><h2>QUOTE FRESHNESS</h2>${fresh}</div></div>`;
-  }).join("");
+        ${legsHTML(t.legs)}<div class="label" style="margin-bottom:4px">Pre-trade checks</div>${checksHTML(t.checks)}</div>
+      <div><h2>PROFIT BUILD <span class="dim">· $ PER POSITION</span></h2>${waterfallHTML(t.build, FRESH_COL[t.freshness])}</div>
+      <div><h2>QUOTE FRESHNESS</h2>${compareHTML(t)}</div></div>`).join("");
 })();
 (() => {
   const el = document.getElementById("near");
   if (!R.near.length) { el.innerHTML = `<span class="dim">No other strikes passed the filters.</span>`; return; }
   el.innerHTML = `<table class="t"><thead><tr><th>EXPIRY</th><th>STRIKE</th><th>BEST TRADE</th><th>CALL BID/ASK</th><th>PUT BID/ASK</th><th class="r">AT MID</th><th class="r">AT BID/ASK</th><th class="r">SHORT OF BAR</th><th>WHY NOT</th></tr></thead><tbody>` +
-    R.near.map(r => `<tr><td>${esc(shortDate(r.expiry))}</td><td>${r.strike}</td><td>${r.strategy}</td><td>${px(r.cb)} / ${px(r.ca)}</td><td>${px(r.pb)} / ${px(r.pa)}</td>
+    R.near.map(r => `<tr tabindex="0" data-key="r${r.row}"><td>${esc(shortDate(r.expiry))}</td><td>${r.strike}</td><td>${r.strategy}</td><td>${px(r.cb)} / ${px(r.ca)}</td><td>${px(r.pb)} / ${px(r.pa)}</td>
       <td class="r">${money(r.mid)}</td><td class="r ${r.real > 0 ? "gold" : "alert"}">${money(r.real)}</td><td class="r dim">$${(S.min_profit - r.real).toFixed(2)}</td>
       <td class="dim">${r.mid >= S.min_profit ? "the spread ate the edge" : "no edge even at mid"}</td></tr>`).join("") + "</tbody></table>";
+  const go = e => { const tr = e.target.closest("tr[data-key]"); if (tr && (e.type === "click" || e.key === "Enter")) openDrawer(tr.dataset.key); };
+  el.addEventListener("click", go); el.addEventListener("keydown", go);
 })();
 
 // ---------- parity lab ----------
@@ -464,7 +717,7 @@ document.getElementById("bandCounts").innerHTML = `<span class="gold">${R.band_c
 document.getElementById("bandNote").innerHTML = R.band_note.map(p => `<p>${esc(p)}</p>`).join("");
 document.getElementById("bandLegend").innerHTML = `<span><i style="border:1px solid ${C.gold};background:rgba(178,157,108,.18)"></i>allowed range (box)</span>
   <span><i style="background:${C.goldHot};border-radius:50%"></i>call − put inside</span><span><i style="background:${C.alert};border-radius:50%"></i>outside the range</span>
-  <span><i style="border:1.5px solid ${C.goldHot};border-radius:50%"></i>flagged trade</span><span>┆ ${esc(S.ticker)} price</span><span>hover a strike for the numbers</span>`;
+  <span><i style="border:1.5px solid ${C.goldHot};border-radius:50%"></i>flagged trade</span><span>┆ ${esc(S.ticker)} price</span><span>hover a strike for the numbers · click for full detail</span>`;
 const bands = (() => {
   const host = document.getElementById("bandCharts");
   const exps = S.expiries.filter(e => R.rows.some(r => r.expiry === e));
@@ -512,6 +765,11 @@ const bands = (() => {
         <span style="color:${r.out ? C.alert : C.goldHot}">${where}</span>`, e.clientX, e.clientY);
     });
     cv.addEventListener("pointerleave", hideTip);
+    cv.addEventListener("click", e => {
+      const b = cv.getBoundingClientRect(), hit = nearest(allHits.get(cv) || [], e.clientX - b.left, e.clientY - b.top, 12);
+      if (hit) openDrawer("r" + hit.r.id);
+    });
+    cv.style.cursor = "pointer";
   });
   return { draw };
 })();
@@ -523,12 +781,12 @@ function route() {
   document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === id));
   document.querySelectorAll("nav a[data-page]").forEach(a => a.dataset.page === id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
   hideTip();
-  if (id === "overview") terrain.draw();
+  if (id === "overview") drawExplorer();
   if (id === "lab") bands.draw();
   drawn[id] = true;
 }
 function boot() { starfield(); route(); }
-addEventListener("hashchange", route);
+addEventListener("hashchange", () => { closeDrawer(); route(); });
 addEventListener("resize", () => { starfield(); route(); });
 (document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(boot);
 </script>

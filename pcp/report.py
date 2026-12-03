@@ -216,17 +216,83 @@ def band_note(rows: list[dict], stock_mid: float, ticker: str) -> list[str]:
     return notes
 
 
+# ---------- categories ----------
+
+# Every strike pair lands in exactly one of these, checked in this order.
+CATEGORIES = [
+    {"key": "target", "name": "Targets", "blurb": "Clear the profit bar at real bid/ask prices"},
+    {"key": "close", "name": "Close calls", "blurb": "Profitable at bid/ask, but under the bar"},
+    {"key": "spread", "name": "Spread ate it", "blurb": "Worth the bar at mid, a loss at bid/ask"},
+    {"key": "fair", "name": "Fairly priced", "blurb": "No real edge, even before the spread"},
+    {"key": "rejected", "name": "Rejected", "blurb": "Failed a quote-quality filter, never priced"},
+]
+
+MONEYNESS = [
+    {"key": "itm_call", "name": "Calls deep in the money", "blurb": "Strike well below the stock price"},
+    {"key": "atm", "name": "Near the money", "blurb": "Strike within 1.5% of the stock price"},
+    {"key": "itm_put", "name": "Puts deep in the money", "blurb": "Strike well above the stock price"},
+]
+
+REASON_TEXT = {
+    "zero bid": "nobody is bidding for the {leg}",
+    "bad ask": "the {leg} has no usable ask price",
+    "low open interest": "the {leg} has fewer than {min_oi} open contracts",
+    "wide spread": "the {leg}'s bid/ask spread is wider than {spread:g}% of its price",
+    "stale": "the {leg} hasn't traded in the last {days} days",
+}
+
+
+def categorize(real: float, mid: float, min_profit: float) -> str:
+    """Sort a priced strike pair into one outcome bucket ($ per position)."""
+    if real >= min_profit:
+        return "target"
+    if real > 0:
+        return "close"
+    if mid >= min_profit:
+        return "spread"
+    return "fair"
+
+
+def moneyness(strike: float, stock: float, band: float = 0.015) -> str:
+    if strike < stock * (1 - band):
+        return "itm_call"
+    if strike > stock * (1 + band):
+        return "itm_put"
+    return "atm"
+
+
+def why_text(cat: str, real: float, mid: float, min_profit: float, freshness: str | None = None) -> str:
+    if cat == "target":
+        return f"Clears the ${min_profit:.2f} bar at bid/ask. Freshness: {freshness or 'UNCONFIRMED'}."
+    if cat == "close":
+        return f"Profitable at bid/ask, but ${min_profit - real:.2f} short of the ${min_profit:.2f} bar."
+    if cat == "spread":
+        return f"Looked like {money(mid)} at mid; crossing the spread cost ${mid - real:.2f}."
+    if mid > 0:
+        return f"Only {money(mid)} at mid, and that disappears once you cross the spread."
+    return "No edge even at mid prices: the options are priced in line with parity."
+
+
+def reject_text(reason: str, leg: str | None, cfg: Config) -> str:
+    tmpl = REASON_TEXT.get(reason)
+    if not tmpl:
+        return reason
+    return tmpl.format(leg=leg or "option", min_oi=cfg.min_open_interest,
+                       spread=cfg.max_spread_pct * 100, days=cfg.max_days_since_trade).capitalize() + "."
+
+
 # ---------- assembly ----------
 
 def build_report_data(conn, scan_id: int, cfg: Config) -> dict:
     scan = dict(conn.execute("SELECT * FROM scans WHERE id = ?", (scan_id,)).fetchone())
     rows = [dict(r) for r in conn.execute(
         "SELECT * FROM opportunities WHERE scan_id = ? ORDER BY expiry, strike", (scan_id,))]
-    rejects = Counter(r["reason"] for r in conn.execute("SELECT reason FROM skipped WHERE scan_id = ?", (scan_id,)))
+    skipped = [dict(r) for r in conn.execute(
+        "SELECT expiry, strike, leg, reason FROM skipped WHERE scan_id = ? ORDER BY expiry, strike", (scan_id,))]
+    rejects = Counter(r["reason"] for r in skipped)
     t = et_time(scan["scanned_at"])
     stock_mid = (scan["stock_bid"] + scan["stock_ask"]) / 2
-    expiries = sorted({r["expiry"] for r in rows} | {r["expiry"] for r in conn.execute(
-        "SELECT DISTINCT expiry FROM skipped WHERE scan_id = ?", (scan_id,))})
+    expiries = sorted({r["expiry"] for r in rows} | {r["expiry"] for r in skipped})
     s = {
         "id": scan_id, "ticker": scan["ticker"], "market_state": scan["market_state"] or "UNKNOWN",
         "time": t.strftime("%H:%M:%S ET"), "date": t.strftime("%d %b %Y").upper(),
@@ -245,6 +311,7 @@ def build_report_data(conn, scan_id: int, cfg: Config) -> dict:
     def mid_best(r):
         return max(r["conversion_mid"], r["reversal_mid"])
 
+    ids = {r["id"]: i for i, r in enumerate(rows)}
     targets = []
     for r in sorted((r for r in rows if r["flagged"]), key=lambda r: -r["best_profit"]):
         prev = prev_scan = None
@@ -252,11 +319,38 @@ def build_report_data(conn, scan_id: int, cfg: Config) -> dict:
             prev = dict(conn.execute("SELECT * FROM opportunities WHERE id = ?", (r["prev_opportunity_id"],)).fetchone())
             prev_scan = dict(conn.execute("SELECT * FROM scans WHERE id = ?", (prev["scan_id"],)).fetchone())
         targets.append({
+            "row": ids[r["id"]],
             "expiry": r["expiry"], "strike": r["strike"], "strategy": r["best_strategy"],
             "profit": r["best_profit"], "mid": mid_best(r), "freshness": r["freshness"] or "UNCONFIRMED",
             "legs": legs(r), "build": profit_build(r, scan["rate"]), "checks": checks(r, s, prev, cfg),
             "compare": compare(r, prev, prev_scan),
         })
+
+    out_rows = []
+    for i, r in enumerate(rows):
+        mid, real = mid_best(r), r["best_profit"]
+        cat = categorize(real, mid, cfg.min_profit)
+        fresh = (r["freshness"] or "UNCONFIRMED") if cat == "target" else None
+        out_rows.append({
+            "id": i, "expiry": r["expiry"], "strike": r["strike"], "strategy": r["best_strategy"],
+            "real": real, "mid": mid, "conv": r["conversion_profit"], "rev": r["reversal_profit"],
+            "cb": r["call_bid"], "ca": r["call_ask"], "pb": r["put_bid"], "pa": r["put_ask"],
+            "cp": r["c_minus_p_mid"], "lo": r["lower_bound"], "hi": r["upper_bound"],
+            "out": r["out_of_band"] or 0, "flag": bool(r["flagged"]), "fresh": fresh,
+            "cat": cat, "money": moneyness(r["strike"], stock_mid),
+            "why": why_text(cat, real, mid, cfg.min_profit, fresh),
+            "legs": legs(r), "build": profit_build(r, scan["rate"]),
+            "early": bool(r["early_exercise_risk"]), "pv_div": r["pv_dividends"] or 0.0,
+            "div_source": r["dividend_source"] or "none",
+        })
+
+    out_skipped = [{
+        "expiry": k["expiry"], "strike": k["strike"], "leg": k["leg"], "reason": k["reason"],
+        "money": moneyness(k["strike"], stock_mid), "why": reject_text(k["reason"], k["leg"], cfg),
+    } for k in skipped]
+
+    cat_counts = Counter(r["cat"] for r in out_rows)
+    cat_counts["rejected"] = len(out_skipped)
 
     near = sorted((r for r in rows if not r["flagged"]), key=lambda r: -r["best_profit"])[:6]
     n = len(rows)
@@ -264,17 +358,15 @@ def build_report_data(conn, scan_id: int, cfg: Config) -> dict:
     avg_real = sum(r["best_profit"] for r in rows) / n if n else 0.0
     data = {
         "scan": s,
+        "categories": [dict(c, count=cat_counts.get(c["key"], 0)) for c in CATEGORIES],
+        "moneyness": MONEYNESS,
         "rejects": [{"reason": k, "count": v} for k, v in rejects.most_common()],
         "edge": {"avg_mid": avg_mid, "avg_real": avg_real, "spread": avg_mid - avg_real, "n": n},
-        "rows": [{
-            "expiry": r["expiry"], "strike": r["strike"], "strategy": r["best_strategy"],
-            "real": r["best_profit"], "mid": mid_best(r),
-            "cb": r["call_bid"], "ca": r["call_ask"], "pb": r["put_bid"], "pa": r["put_ask"],
-            "cp": r["c_minus_p_mid"], "lo": r["lower_bound"], "hi": r["upper_bound"],
-            "out": r["out_of_band"] or 0, "flag": bool(r["flagged"]), "fresh": r["freshness"],
-        } for r in rows],
+        "rows": out_rows,
+        "skipped": out_skipped,
         "targets": targets,
         "near": [{
+            "row": ids[r["id"]],
             "expiry": r["expiry"], "strike": r["strike"], "strategy": r["best_strategy"],
             "cb": r["call_bid"], "ca": r["call_ask"], "pb": r["put_bid"], "pa": r["put_ask"],
             "mid": mid_best(r), "real": r["best_profit"],
