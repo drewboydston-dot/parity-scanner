@@ -1,0 +1,20 @@
+# Settings for the put-call parity scanner. See README for what each one means.
+tickers: [SPY, AAPL]
+
+expirations:
+  count: 4              # nearest N expiration dates
+  min_days_to_expiry: 2 # skip anything expiring sooner than this
+
+costs:
+  option_fee: 0.65        # $ per option contract
+  stock_commission: 0.0   # $ per stock trade
+  borrow_rate: 0.005      # 0.5%/yr to borrow shares for a reversal
+
+filters:
+  min_open_interest: 100
+  max_spread_pct: 0.10    # (ask - bid) / mid
+  max_days_since_trade: 2 # "stale" if the option hasn't traded in this long
+
+min_profit: 5.0           # $ per position (100 shares + 1 call + 1 put), after costs
+
+database: paper_trades.db
