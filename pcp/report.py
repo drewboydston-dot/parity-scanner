@@ -125,6 +125,8 @@ def compare(row: dict, prev: dict | None, prev_scan: dict | None) -> dict | None
 def summary_text(d: dict) -> str:
     s = d["scan"]
     parts = []
+    if "skipped" in s["note"]:
+        return f"This {s['ticker']} scan was skipped: the {s['note']}."
     if s["market_state"] != "REGULAR":
         parts.append(f"The market was {s['market_state'].lower()} at scan time, so quotes may be stale.")
     exp = ", ".join(short_date(e).title() for e in s["expiries"]) or "no expirations"

@@ -172,8 +172,12 @@ def scan_ticker(cfg: Config, ticker: str, conn, irx_quote: float, r: float, now:
     skipped: list[SkippedPair] = []
     pairs_seen = 0
 
+    stock_spread = stock.ask - stock.bid
     if stock.bid <= 0 or stock.ask <= 0:
         notes.append("stock bid/ask missing; skipped")
+    elif stock_spread > cfg.max_stock_spread_pct * (stock.bid + stock.ask) / 2:
+        notes.append(f"stock quote looks broken (bid {stock.bid:.2f} / ask {stock.ask:.2f}, a ${stock_spread:.2f} spread, "
+                     f"over the {cfg.max_stock_spread_pct:.1%} limit); skipped. Try again in a few minutes")
     else:
         expiries = pick_expiries(market.expirations(ticker), now, cfg)
         past, declared = market.past_dividends(ticker)

@@ -18,6 +18,7 @@ class Config:
     borrow_rate: float = 0.005
     min_open_interest: int = 100
     max_spread_pct: float = 0.10
+    max_stock_spread_pct: float = 0.001
     max_days_since_trade: float = 2
     min_profit: float = 5.0
     freshness_window_minutes: float = 15
@@ -41,6 +42,7 @@ def load_config(path: str | Path = "config.yaml") -> Config:
         borrow_rate=costs.get("borrow_rate", d.borrow_rate),
         min_open_interest=filt.get("min_open_interest", d.min_open_interest),
         max_spread_pct=filt.get("max_spread_pct", d.max_spread_pct),
+        max_stock_spread_pct=filt.get("max_stock_spread_pct", d.max_stock_spread_pct),
         max_days_since_trade=filt.get("max_days_since_trade", d.max_days_since_trade),
         min_profit=raw.get("min_profit", d.min_profit),
         freshness_window_minutes=raw.get("freshness_window_minutes", d.freshness_window_minutes),

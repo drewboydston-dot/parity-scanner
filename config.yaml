@@ -13,6 +13,7 @@ costs:
 filters:
   min_open_interest: 100
   max_spread_pct: 0.10    # (ask - bid) / mid
+  max_stock_spread_pct: 0.001  # skip the ticker if the STOCK's own spread is wider than 0.1% (a broken quote)
   max_days_since_trade: 2 # "stale" if the option hasn't traded in this long
 
 min_profit: 5.0           # $ per position (100 shares + 1 call + 1 put), after costs

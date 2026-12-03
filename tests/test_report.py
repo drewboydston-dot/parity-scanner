@@ -259,3 +259,21 @@ def test_every_strike_lands_in_exactly_one_group(setup):
     assert data["targets"][0]["row"] == next(r["id"] for r in data["rows"] if r["strike"] == 95.0)
     for r in data["rows"]:
         assert sum(st["value"] for st in r["build"][:-1]) == pytest.approx(r["real"], abs=1e-6)
+
+
+def test_broken_stock_quote_skips_ticker(setup):
+    # A $6.95-wide stock quote (what Yahoo returned for AAPL once) is a bad
+    # quote, not a market: skip the ticker instead of pricing every strike off it.
+    cfg, conn, run = setup
+    s = run(0, bid=96.50, ask=103.45)
+    assert s["pairs_seen"] == 0 and s["results"] == []
+    assert "looks broken" in s["note"]
+    data = build_report_data(conn, s["scan_id"], cfg)
+    assert data["summary"].startswith("This TEST scan was skipped")
+    write_report(conn, s["scan_id"], cfg)
+
+
+def test_normal_stock_spread_is_fine(setup):
+    cfg, conn, run = setup
+    s = run(0, bid=100.00, ask=100.05)  # 0.05% wide: under the 0.1% limit
+    assert s["pairs_seen"] == 5 and "broken" not in s["note"]
