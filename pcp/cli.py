@@ -4,11 +4,13 @@ from __future__ import annotations
 
 import argparse
 import sys
+from collections import Counter
 
 import pandas as pd
 
 from . import db, market
 from .config import load_config
+from .report import write_report
 from .scan import scan_ticker
 
 
@@ -26,10 +28,16 @@ def cmd_scan(args, cfg) -> int:
         print(f"=== {ticker}  bid {st.bid:.2f} / ask {st.ask:.2f}  [{st.market_state}]  scan #{s['scan_id']}")
         if s["note"]:
             print(f"  NOTE: {s['note']}")
-        print(f"  strike pairs seen: {s['pairs_seen']}, passed filters: {len(s['results'])}, "
-              f"flagged: {s['flagged']}")
+        rej = Counter(x.reason for x in s["skipped"])
+        print(f"  strike pairs seen: {s['pairs_seen']}, passed filters: {len(s['results'])}"
+              + (f"  (rejected: {', '.join(f'{k} {v}' for k, v in rej.most_common())})" if rej else ""))
+        print(f"  flagged: {s['flagged']}, confirmed fresh: {s['confirmed']}, "
+              f"parity-band violations at mid: {s['band_violations']}")
         print(f"  would be flagged using mid prices: {s['mid_flagged']}  "
               f"(edge vanished at bid/ask: {s['vanished']})")
+        if cfg.report_html:
+            path = write_report(conn, s["scan_id"], cfg)
+            print(f"  report: {path}  (also {path.parent / 'latest.html'})")
         if not s["results"]:
             print()
             continue
@@ -45,6 +53,7 @@ def cmd_scan(args, cfg) -> int:
             "best mid $": df[["conversion_mid", "reversal_mid"]].max(axis=1).round(2),
             "div": df.dividend_source,
             "flag": df.flagged.map({1: "YES", 0: ""}),
+            "fresh": df.freshness.fillna(""),
             "early-ex": df.early_exercise_risk.map({1: "RISK", 0: ""}),
         })
         print(f"  top {len(show)} by profit at bid/ask ($ per position, after costs):")

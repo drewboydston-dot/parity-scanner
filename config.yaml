@@ -17,4 +17,11 @@ filters:
 
 min_profit: 5.0           # $ per position (100 shares + 1 call + 1 put), after costs
 
+# A flagged trade is only CONFIRMED if a scan of the same ticker within this
+# many minutes earlier shows its quotes actually moving.
+freshness_window_minutes: 15
+
 database: paper_trades.db
+
+report_html: true         # write an HTML report page after every scan
+reports_dir: reports

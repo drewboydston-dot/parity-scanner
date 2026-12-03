@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass
-from datetime import date, datetime, time, timezone
+from datetime import date, datetime, time, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -12,9 +12,12 @@ from . import market
 from .config import Config
 from .dividends import ExpectedDividend, project_dividends
 from .filters import skip_reason
+from .freshness import CONFIRMED, QUOTE_FIELDS, freshness_status
 from .parity import (
+    CONTRACT_MULTIPLIER,
     Dividend,
     american_parity_bounds,
+    borrow_cost,
     call_early_exercise_risk,
     conversion_profit,
     position_fees,
@@ -62,6 +65,19 @@ class PairResult:
     lower_bound: float
     upper_bound: float
     c_minus_p_mid: float
+    fees: float
+    borrow: float
+    out_of_band: int
+    freshness: str | None = None
+    prev_opportunity_id: int | None = None
+
+
+@dataclass
+class SkippedPair:
+    expiry: str
+    strike: float
+    leg: str
+    reason: str
 
 
 def evaluate_pair(
@@ -99,6 +115,8 @@ def evaluate_pair(
         risk = put_early_exercise_risk(s_mid, strike, r, T, p_mid)
 
     lo, hi = american_parity_bounds(s_mid, strike, r, T, pv_div)
+    cp = c_mid - p_mid
+    out = -1 if cp < lo else (1 if cp > hi else 0)
     return PairResult(
         expiry=expiry, strike=strike, years_to_expiry=T,
         stock_bid=s_bid, stock_ask=s_ask,
@@ -110,7 +128,9 @@ def evaluate_pair(
         best_strategy=best, best_profit=best_profit,
         flagged=int(best_profit >= cfg.min_profit),
         early_exercise_risk=int(risk),
-        lower_bound=lo, upper_bound=hi, c_minus_p_mid=c_mid - p_mid,
+        lower_bound=lo, upper_bound=hi, c_minus_p_mid=cp,
+        fees=fees, borrow=borrow_cost(s_bid, cfg.borrow_rate, T) * CONTRACT_MULTIPLIER,
+        out_of_band=out,
     )
 
 
@@ -128,80 +148,121 @@ def _ts(x) -> datetime | None:
     return pd.Timestamp(x).tz_convert("UTC").to_pydatetime()
 
 
-def scan_ticker(cfg: Config, ticker: str, conn, irx_quote: float, r: float) -> dict:
-    """Scan one ticker, save to the database, return a summary dict."""
-    now = market.utcnow()
+def check_pair(row, now: datetime, cfg: Config) -> SkippedPair | None:
+    """Apply the filters to both legs; return why the pair is skipped, or None."""
+    for leg, side in (("call", "_c"), ("put", "_p")):
+        reason = skip_reason(
+            getattr(row, "bid" + side), getattr(row, "ask" + side),
+            getattr(row, "openInterest" + side), _ts(getattr(row, "lastTradeDate" + side)),
+            now, cfg.min_open_interest, cfg.max_spread_pct, cfg.max_days_since_trade,
+        )
+        if reason:
+            return SkippedPair("", float(row.strike), leg, reason)
+    return None
+
+
+def scan_ticker(cfg: Config, ticker: str, conn, irx_quote: float, r: float, now: datetime | None = None) -> dict:
+    """Scan one ticker, save everything to the database, return a summary dict."""
+    now = now or market.utcnow()
     stock = market.stock_quote(ticker)
-    note = []
+    notes = []
     if stock.market_state != "REGULAR":
-        note.append(f"market state is {stock.market_state}: quotes may be stale or zero")
-    if stock.bid <= 0 or stock.ask <= 0:
-        note.append("stock bid/ask missing; skipped")
-        return _save_scan(conn, now, ticker, stock, irx_quote, r, [], 0, "; ".join(note))
-
-    expiries = pick_expiries(market.expirations(ticker), now, cfg)
-    past, declared = market.past_dividends(ticker)
-    horizon = expiry_datetime(expiries[-1]) if expiries else now
-    expected: list[ExpectedDividend] = project_dividends(past, now, horizon, declared)
-
+        notes.append(f"market state is {stock.market_state}: quotes may be stale or zero")
     results: list[PairResult] = []
+    skipped: list[SkippedPair] = []
     pairs_seen = 0
-    for expiry in expiries:
-        calls, puts, _ = market.option_chain(ticker, expiry)
-        exp_dt = expiry_datetime(expiry)
-        T = years_between(now, exp_dt)
-        divs = [Dividend(years_between(now, d.ex_date), d.amount) for d in expected if d.ex_date < exp_dt]
-        div_source = ",".join(sorted({d.source for d in expected if d.ex_date < exp_dt})) or "none"
 
-        merged = calls.merge(puts, on="strike", suffixes=("_c", "_p"))
-        for row in merged.itertuples(index=False):
-            pairs_seen += 1
-            bad = False
-            for side in ("_c", "_p"):
-                reason = skip_reason(
-                    getattr(row, "bid" + side), getattr(row, "ask" + side),
-                    getattr(row, "openInterest" + side), _ts(getattr(row, "lastTradeDate" + side)),
-                    now, cfg.min_open_interest, cfg.max_spread_pct, cfg.max_days_since_trade,
-                )
-                if reason:
-                    bad = True
-                    break
-            if bad:
-                continue
-            results.append(evaluate_pair(
-                cfg, expiry, float(row.strike), T, r, stock.bid, stock.ask,
-                float(row.bid_c), float(row.ask_c), float(row.bid_p), float(row.ask_p),
-                divs, div_source, row.contractSymbol_c, row.contractSymbol_p,
-            ))
+    if stock.bid <= 0 or stock.ask <= 0:
+        notes.append("stock bid/ask missing; skipped")
+    else:
+        expiries = pick_expiries(market.expirations(ticker), now, cfg)
+        past, declared = market.past_dividends(ticker)
+        horizon = expiry_datetime(expiries[-1]) if expiries else now
+        expected: list[ExpectedDividend] = project_dividends(past, now, horizon, declared)
 
-    return _save_scan(conn, now, ticker, stock, irx_quote, r, results, pairs_seen, "; ".join(note), cfg)
+        for expiry in expiries:
+            calls, puts, _ = market.option_chain(ticker, expiry)
+            exp_dt = expiry_datetime(expiry)
+            T = years_between(now, exp_dt)
+            divs = [Dividend(years_between(now, d.ex_date), d.amount) for d in expected if d.ex_date < exp_dt]
+            div_source = ",".join(sorted({d.source for d in expected if d.ex_date < exp_dt})) or "none"
+
+            merged = calls.merge(puts, on="strike", suffixes=("_c", "_p"))
+            for row in merged.itertuples(index=False):
+                pairs_seen += 1
+                bad = check_pair(row, now, cfg)
+                if bad:
+                    bad.expiry = expiry
+                    skipped.append(bad)
+                    continue
+                results.append(evaluate_pair(
+                    cfg, expiry, float(row.strike), T, r, stock.bid, stock.ask,
+                    float(row.bid_c), float(row.ask_c), float(row.bid_p), float(row.ask_p),
+                    divs, div_source, row.contractSymbol_c, row.contractSymbol_p,
+                ))
+
+    apply_freshness(conn, cfg, ticker, now, stock.bid, stock.ask, results)
+    return save_scan(conn, cfg, now, ticker, stock, irx_quote, r, results, skipped, pairs_seen, "; ".join(notes))
 
 
-def _save_scan(conn, now, ticker, stock, irx_quote, r, results, pairs_seen, note, cfg=None) -> dict:
-    min_profit = cfg.min_profit if cfg else 0
+def apply_freshness(conn, cfg: Config, ticker: str, now: datetime, s_bid: float, s_ask: float,
+                    results: list[PairResult]) -> None:
+    """Set .freshness on every flagged result by comparing with the previous scan."""
+    flagged = [p for p in results if p.flagged]
+    if not flagged:
+        return
+    since = (now - timedelta(minutes=cfg.freshness_window_minutes)).isoformat()
+    prev = conn.execute(
+        "SELECT id, stock_bid, stock_ask FROM scans WHERE ticker = ? AND scanned_at >= ? AND scanned_at < ? "
+        "ORDER BY scanned_at DESC LIMIT 1",
+        (ticker, since, now.isoformat()),
+    ).fetchone()
+    stock_mid = (s_bid + s_ask) / 2
+    for p in flagged:
+        prev_row = None
+        if prev is not None:
+            prev_row = conn.execute(
+                "SELECT * FROM opportunities WHERE scan_id = ? AND expiry = ? AND strike = ?",
+                (prev["id"], p.expiry, p.strike),
+            ).fetchone()
+        p.prev_opportunity_id = prev_row["id"] if prev_row else None
+        p.freshness = freshness_status(
+            p.strike, stock_mid,
+            (prev["stock_bid"] + prev["stock_ask"]) / 2 if prev else None,
+            {f: getattr(p, f) for f in QUOTE_FIELDS},
+            {f: prev_row[f] for f in QUOTE_FIELDS} if prev_row else None,
+        )
+
+
+def save_scan(conn, cfg: Config, now, ticker, stock, irx_quote, r, results, skipped, pairs_seen, note) -> dict:
+    min_profit = cfg.min_profit
     flagged = sum(p.flagged for p in results)
     mid_flagged = sum(max(p.conversion_mid, p.reversal_mid) >= min_profit for p in results)
-    vanished = sum(
-        max(p.conversion_mid, p.reversal_mid) >= min_profit and not p.flagged for p in results
-    )
+    vanished = sum(max(p.conversion_mid, p.reversal_mid) >= min_profit and not p.flagged for p in results)
+    confirmed = sum(1 for p in results if p.flagged and p.freshness == CONFIRMED)
+    band_violations = sum(1 for p in results if p.out_of_band != 0)
     cur = conn.execute(
-        """INSERT INTO scans (scanned_at, ticker, market_state, stock_bid, stock_ask, irx_quote,
-           rate, pairs_seen, pairs_usable, flagged, mid_flagged, edge_vanished, note)
-           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+        """INSERT INTO scans (scanned_at, ticker, market_state, stock_bid, stock_ask, irx_quote, rate,
+           pairs_seen, pairs_usable, flagged, mid_flagged, edge_vanished, confirmed, band_violations, note)
+           VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
         (now.isoformat(), ticker, stock.market_state, stock.bid, stock.ask, irx_quote, r,
-         pairs_seen, len(results), flagged, mid_flagged, vanished, note),
+         pairs_seen, len(results), flagged, mid_flagged, vanished, confirmed, band_violations, note),
     )
     scan_id = cur.lastrowid
     for p in results:
         d = asdict(p)
-        cols = ", ".join(d)
         conn.execute(
-            f"INSERT INTO opportunities (scan_id, ticker, {cols}) VALUES (?, ?, {', '.join('?' * len(d))})",
+            f"INSERT INTO opportunities (scan_id, ticker, {', '.join(d)}) VALUES (?, ?, {', '.join('?' * len(d))})",
             (scan_id, ticker, *d.values()),
         )
+    conn.executemany(
+        "INSERT INTO skipped (scan_id, ticker, expiry, strike, leg, reason) VALUES (?,?,?,?,?,?)",
+        [(scan_id, ticker, s.expiry, s.strike, s.leg, s.reason) for s in skipped],
+    )
     conn.commit()
     return {
         "scan_id": scan_id, "ticker": ticker, "stock": stock, "rate": r, "irx": irx_quote,
-        "pairs_seen": pairs_seen, "results": results, "flagged": flagged,
-        "mid_flagged": mid_flagged, "vanished": vanished, "note": note,
+        "pairs_seen": pairs_seen, "results": results, "skipped": skipped, "flagged": flagged,
+        "mid_flagged": mid_flagged, "vanished": vanished, "confirmed": confirmed,
+        "band_violations": band_violations, "note": note,
     }

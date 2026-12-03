@@ -20,7 +20,10 @@ class Config:
     max_spread_pct: float = 0.10
     max_days_since_trade: float = 2
     min_profit: float = 5.0
+    freshness_window_minutes: float = 15
     database: str = "paper_trades.db"
+    report_html: bool = True
+    reports_dir: str = "reports"
 
 
 def load_config(path: str | Path = "config.yaml") -> Config:
@@ -40,5 +43,8 @@ def load_config(path: str | Path = "config.yaml") -> Config:
         max_spread_pct=filt.get("max_spread_pct", d.max_spread_pct),
         max_days_since_trade=filt.get("max_days_since_trade", d.max_days_since_trade),
         min_profit=raw.get("min_profit", d.min_profit),
+        freshness_window_minutes=raw.get("freshness_window_minutes", d.freshness_window_minutes),
         database=raw.get("database", d.database),
+        report_html=raw.get("report_html", d.report_html),
+        reports_dir=raw.get("reports_dir", d.reports_dir),
     )

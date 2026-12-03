@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>__TITLE__</title>
+<!-- Fonts load when online; the page falls back to system fonts offline. -->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&family=Share+Tech+Mono&display=swap">
+<style>
+/* Layout: fixed nav rail + scrolling page area. Boston College maroon and gold on deep space. Dark-only by design. */
+:root {
+  --void: #0c0304;
+  --panel: rgba(36, 10, 12, 0.82);
+  --maroon: #8a100b;
+  --maroon-hot: #c8261c;
+  --gold: #b29d6c;
+  --gold-hot: #ead39b;
+  --ivory: #f2e9d8;
+  --dim: #a3917a;
+  --line: rgba(178, 157, 108, 0.32);
+  --line-soft: rgba(178, 157, 108, 0.13);
+  --alert: #ff6a4d;
+  --font-display: "Orbitron", "Eurostile", "Bank Gothic", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Rajdhani", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-data: "Share Tech Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--void); color: var(--ivory); font-family: var(--font-body); font-size: 16px; }
+.mono { font-family: var(--font-data); font-variant-numeric: tabular-nums; }
+.label { font-family: var(--font-data); font-size: 11px; letter-spacing: 0.16em; color: var(--dim); text-transform: uppercase; }
+.gold { color: var(--gold-hot); } .alert { color: var(--alert); } .dim { color: var(--dim); }
+#stars { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+.shell { position: relative; z-index: 1; display: grid; grid-template-columns: 232px minmax(0, 1fr); min-height: 100vh; }
+
+/* nav rail */
+nav { position: sticky; top: 0; height: 100vh; background: linear-gradient(180deg, #2b0a0b, #160607); border-right: 1px solid var(--maroon);
+  padding: 24px 0; display: grid; grid-template-rows: auto 1fr auto; }
+.brand { padding: 0 22px 26px; font-family: var(--font-display); font-weight: 900; font-size: 17px; letter-spacing: 0.18em; line-height: 1.3; }
+.brand span { color: var(--gold-hot); display: block; font-size: 10.5px; letter-spacing: 0.3em; font-weight: 500; margin-top: 4px; }
+nav ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; align-content: start; }
+nav a { display: flex; gap: 12px; align-items: baseline; padding: 13px 22px; font-family: var(--font-data); font-size: 13px; letter-spacing: 0.12em;
+  color: var(--dim); text-decoration: none; border-left: 3px solid transparent; }
+nav a b { color: var(--gold); font-weight: 400; }
+nav a:hover { color: var(--ivory); }
+nav a:focus-visible { outline: 2px solid var(--gold-hot); outline-offset: -2px; }
+nav a[aria-current="page"] { color: var(--ivory); background: rgba(178,157,108,.1); border-left-color: var(--gold-hot); }
+nav a.soon { cursor: default; opacity: .55; }
+nav a.soon small { display: block; font-size: 10px; letter-spacing: .1em; margin-top: 3px; color: var(--dim); }
+.navfoot { padding: 0 22px; font-family: var(--font-data); font-size: 11px; color: var(--dim); line-height: 1.75; letter-spacing: 0.08em; }
+
+/* top bar + pages */
+main { min-width: 0; }
+.top { position: sticky; top: 0; z-index: 5; display: flex; flex-wrap: wrap; align-items: center; gap: 10px 32px; padding: 16px 28px;
+  background: rgba(12,3,4,.92); border-bottom: 1px solid var(--line); font-family: var(--font-data); font-size: 13px; color: var(--dim); letter-spacing: 0.1em; }
+.top b { color: var(--ivory); font-weight: 400; margin-left: 6px; }
+.top .status { margin-left: auto; }
+.page { display: none; padding: 24px 28px 48px; gap: 18px; }
+.page.on { display: grid; }
+h1 { margin: 0; font-family: var(--font-display); font-weight: 700; font-size: 22px; letter-spacing: 0.16em; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
+h1 small { font-family: var(--font-body); font-weight: 500; font-size: 16px; color: var(--dim); letter-spacing: 0; }
+.p { background: var(--panel); border: 1px solid var(--line); padding: 16px 18px; min-width: 0; position: relative;
+  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px)); }
+.p h2 { margin: 0 0 12px; font-family: var(--font-display); font-size: 11.5px; letter-spacing: 0.22em; color: var(--gold); font-weight: 700; }
+.p h2 .dim { font-family: var(--font-data); letter-spacing: .1em; font-weight: 400; }
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.over { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(320px, 1fr); gap: 16px; }
+.stack { display: grid; gap: 16px; align-content: start; }
+@media (max-width: 1100px) { .over, .grid2 { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .shell { grid-template-columns: 1fr; } nav { position: static; height: auto; } }
+
+/* tiles */
+.tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 900px) { .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tile { display: grid; gap: 4px; }
+.tile b { font-family: var(--font-display); font-weight: 700; font-size: 34px; line-height: 1.1; }
+.tile span { font-size: 15px; color: var(--dim); line-height: 1.2; }
+.tile em { font-style: normal; font-family: var(--font-data); font-size: 11.5px; color: var(--dim); }
+.summary { font-size: 18px; line-height: 1.45; margin: 0; }
+
+/* terrain */
+.terrain { padding: 0; }
+.terrain canvas { display: block; width: 100%; height: 560px; cursor: grab; touch-action: none; }
+.terrain canvas:active { cursor: grabbing; }
+.terrain .cap { position: absolute; top: 14px; left: 18px; right: 18px; display: flex; justify-content: space-between; gap: 12px; pointer-events: none; }
+.terrain .legend { position: absolute; left: 18px; bottom: 14px; display: flex; flex-wrap: wrap; gap: 6px 18px; font-family: var(--font-data); font-size: 11.5px; color: var(--dim); pointer-events: none; }
+.terrain .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+.terrain .reset { position: absolute; right: 18px; bottom: 12px; font: 11px var(--font-data); letter-spacing: .12em; color: var(--gold-hot);
+  background: rgba(12,3,4,.7); border: 1px solid var(--line); padding: 6px 10px; cursor: pointer; }
+.terrain .reset:focus-visible { outline: 2px solid var(--gold-hot); }
+
+/* edge bars */
+.edge { display: grid; gap: 10px; }
+.edge .row { display: grid; grid-template-columns: 112px minmax(0, 1fr) 82px; gap: 10px; align-items: center; font-family: var(--font-data); font-size: 12.5px; }
+.edge .track { position: relative; height: 16px; }
+.edge .track i { position: absolute; top: 0; bottom: 0; display: block; }
+.edge .zero { position: absolute; top: -4px; bottom: -4px; width: 1px; background: var(--dim); }
+.edge .v { text-align: right; }
+.note { font-size: 14.5px; color: var(--dim); line-height: 1.4; margin: 10px 0 0; }
+
+/* rejection strip */
+.strip { display: flex; height: 14px; margin: 4px 0 12px; gap: 2px; }
+.strip i { display: block; min-width: 3px; }
+.rlegend { display: grid; gap: 6px; font-family: var(--font-data); font-size: 12.5px; }
+.rlegend > span { display: grid; grid-template-columns: 18px minmax(0, 1fr) auto; align-items: center; }
+.rlegend > span > i { display: block; width: 10px; height: 10px; }
+.rlegend em { font-style: normal; color: var(--dim); text-align: right; font-variant-numeric: tabular-nums; }
+
+/* targets */
+.dossier { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, .95fr); gap: 22px; }
+@media (max-width: 1200px) { .dossier { grid-template-columns: minmax(0, 1fr); } }
+.dhead { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; }
+.big { font-family: var(--font-display); font-weight: 900; font-size: 38px; color: var(--gold-hot); }
+.badge { font-family: var(--font-data); font-size: 12px; letter-spacing: 0.15em; padding: 5px 9px; border: 1px solid; }
+.b-CONFIRMED { color: var(--gold-hot); border-color: var(--gold-hot); background: rgba(234,211,155,.08); }
+.b-FROZEN { color: var(--alert); border-color: var(--alert); background: rgba(255,106,77,.08); }
+.b-UNCONFIRMED { color: var(--dim); border-color: var(--line); }
+.legs { display: grid; gap: 6px; font-family: var(--font-data); font-size: 14px; margin: 12px 0; }
+.leg { display: grid; grid-template-columns: 64px minmax(0, 1fr) 84px; gap: 10px; padding: 7px 10px; border: 1px solid var(--line); }
+.leg .side { color: var(--gold-hot); } .leg.sell { border-color: rgba(200,38,28,.6); } .leg.sell .side { color: var(--maroon-hot); }
+.leg span:last-child { text-align: right; }
+.check { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 8px; font-size: 15px; line-height: 1.3; padding: 7px 0; border-bottom: 1px solid var(--line-soft); }
+.check i { font-style: normal; font-family: var(--font-data); }
+.wf { display: grid; gap: 10px; }
+.wf .row { display: grid; gap: 4px; }
+.wf .top2 { display: flex; justify-content: space-between; font-family: var(--font-data); font-size: 12.5px; }
+.wf .track { position: relative; height: 14px; background: rgba(178,157,108,.06); }
+.wf .track i { position: absolute; top: 0; bottom: 0; }
+.wf .help { font-size: 13px; color: var(--dim); }
+table.t { width: 100%; border-collapse: collapse; font-family: var(--font-data); font-size: 13px; font-variant-numeric: tabular-nums; }
+table.t th { text-align: left; font-weight: 400; font-size: 11px; letter-spacing: 0.14em; color: var(--dim); padding: 0 8px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+table.t td { padding: 8px; border-bottom: 1px solid var(--line-soft); white-space: nowrap; }
+table.t .r { text-align: right; }
+.scroll { overflow-x: auto; }
+.chg { font-size: 11px; letter-spacing: .1em; }
+.empty { display: grid; gap: 10px; justify-items: start; padding: 26px 24px; }
+.empty .big { color: var(--dim); }
+.empty p { margin: 0; font-size: 17px; line-height: 1.45; max-width: 70ch; }
+
+/* lab */
+.explain { font-size: 16px; color: var(--dim); line-height: 1.5; }
+.explain p { margin: 0 0 10px; } .explain p:last-child { margin: 0; }
+.explain b { color: var(--ivory); font-weight: 600; }
+.formula { font-family: var(--font-data); font-size: 15px; color: var(--gold-hot); padding: 10px 12px; border: 1px dashed var(--line); margin: 8px 0 12px; overflow-x: auto; white-space: nowrap; }
+.counts { display: flex; flex-wrap: wrap; gap: 8px 24px; font-family: var(--font-data); font-size: 13px; margin-bottom: 10px; }
+.bands canvas { display: block; width: 100%; }
+.blegend { display: flex; flex-wrap: wrap; gap: 6px 20px; font-family: var(--font-data); font-size: 11.5px; color: var(--dim); margin-bottom: 8px; }
+.blegend i { display: inline-block; width: 10px; height: 10px; margin-right: 6px; vertical-align: -1px; }
+
+#tip { position: fixed; z-index: 50; pointer-events: none; background: #1d0809; border: 1px solid var(--gold); color: var(--ivory);
+  font: 12px/1.5 var(--font-data); padding: 8px 10px; white-space: nowrap; box-shadow: 0 0 18px rgba(0,0,0,.6); font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) { .page.on { animation: fade .25s ease-out; } @keyframes fade { from { opacity: .4; } to { opacity: 1; } } }
+</style>
+</head>
+<body>
+<canvas id="stars" aria-hidden="true"></canvas>
+<div class="shell">
+  <nav aria-label="Report pages">
+    <div class="brand">PARITY<br>SCANNER<span>TACTICAL CONSOLE</span></div>
+    <ol>
+      <li><a href="#overview" data-page="overview"><b>01</b>OVERVIEW</a></li>
+      <li><a href="#targets" data-page="targets"><b>02</b><span>TARGETS <span id="navTargets" class="gold"></span></span></a></li>
+      <li><a href="#lab" data-page="lab"><b>03</b>PARITY LAB</a></li>
+      <li><a class="soon" aria-disabled="true" tabindex="-1"><b>04</b><span>PAPER PORTFOLIO<small>COMING WITH PAPER TRADING</small></span></a></li>
+    </ol>
+    <div class="navfoot" id="navfoot"></div>
+  </nav>
+  <main>
+    <div class="top" id="topbar"></div>
+
+    <section class="page" id="overview" aria-labelledby="h-overview">
+      <h1 id="h-overview">OVERVIEW<small id="ov-sub"></small></h1>
+      <div class="p"><div class="tiles" id="tiles"></div></div>
+      <div class="over">
+        <div class="p terrain" id="terrainPanel">
+          <canvas id="terrain" aria-label="3D chart of profit by strike and expiration"></canvas>
+          <div class="cap"><span class="label" style="color:var(--gold)">Parity terrain · profit at bid/ask</span><span class="label">Drag to rotate · scroll to zoom · hover a pillar</span></div>
+          <div class="legend" id="terrainLegend"></div>
+          <button class="reset" id="terrainReset" type="button">RESET VIEW</button>
+        </div>
+        <div class="stack">
+          <div class="p"><h2>SITUATION REPORT</h2><p class="summary" id="summary"></p></div>
+          <div class="p"><h2>WHERE THE EDGE WENT <span class="dim">· AVERAGE PER STRIKE</span></h2><div class="edge" id="edge"></div><p class="note" id="edgeNote"></p></div>
+          <div class="p"><h2>WHY STRIKES WERE REJECTED</h2><div class="strip" id="strip"></div><div class="rlegend" id="rlegend"></div></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="page" id="targets" aria-labelledby="h-targets">
+      <h1 id="h-targets">TARGETS<small id="tg-sub"></small></h1>
+      <div id="dossiers" class="stack"></div>
+      <div class="p"><h2>NEAR MISSES <span class="dim">· BEST STRIKES THAT DIDN'T CLEAR THE BAR</span></h2><div class="scroll" id="near"></div></div>
+    </section>
+
+    <section class="page" id="lab" aria-labelledby="h-lab">
+      <h1 id="h-lab">PARITY LAB<small>How close each strike came to breaking parity</small></h1>
+      <div class="grid2">
+        <div class="p explain">
+          <h2>THE RULE</h2>
+          <p><b>American options don't follow one exact parity line.</b> They can be exercised early, so call − put only has to stay inside a range:</p>
+          <div class="formula">S − PV(dividends) − K &nbsp;≤&nbsp; C − P &nbsp;≤&nbsp; S − PV(K)</div>
+          <p>Each column in the chart below is one strike. The box is its allowed range, and the dot is call − put at mid prices. <b>A dot outside its box breaks parity</b> before costs. Below the box, a reversal would profit; above it, a conversion would.</p>
+        </div>
+        <div class="p explain"><h2>WHAT THIS SCAN SHOWS</h2><div class="counts" id="bandCounts"></div><div id="bandNote"></div></div>
+      </div>
+      <div class="p bands">
+        <div class="blegend" id="bandLegend"></div>
+        <div id="bandCharts"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<div id="tip" hidden></div>
+
+<script>
+const R = /*__REPORT__*/null;
+const S = R.scan;
+const MONTHS = ["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+const shortDate = e => MONTHS[+e.slice(5, 7) - 1] + " " + e.slice(8, 10);
+const money = v => (v < 0 ? "−$" : "+$") + Math.abs(v).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const px = v => (v == null ? "—" : v.toFixed(2));
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const C = { gold: "#b29d6c", goldHot: "#ead39b", maroon: "#8a100b", maroonHot: "#c8261c", alert: "#ff6a4d", dim: "#a3917a", ivory: "#f2e9d8" };
+const FRESH_COL = { CONFIRMED: C.goldHot, FROZEN: C.alert, UNCONFIRMED: C.gold };
+const REASON_COL = ["#8a100b", "#c8261c", "#ff6a4d", "#6b4a3c", "#5a1512"];
+
+// ---------- shared ----------
+function setupCanvas(canvas, height) {
+  const dpr = window.devicePixelRatio || 1;
+  if (height) canvas.style.height = height + "px";
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+  const g = canvas.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return [g, w, h];
+}
+function text(g, s, x, y, col = C.dim, size = 11, align = "left") {
+  g.fillStyle = col; g.font = `${size}px 'Share Tech Mono', ui-monospace, Menlo, monospace`; g.textAlign = align; g.fillText(s, x, y);
+}
+const tip = document.getElementById("tip");
+function showTip(html, x, y) {
+  tip.innerHTML = html; tip.hidden = false;
+  const r = tip.getBoundingClientRect();
+  tip.style.left = Math.min(x + 16, innerWidth - r.width - 8) + "px";
+  tip.style.top = Math.max(8, Math.min(y + 16, innerHeight - r.height - 8)) + "px";
+}
+function hideTip() { tip.hidden = true; }
+function nearest(hits, x, y, radius = 14) {
+  let best = null, bd = radius * radius;
+  for (const h of hits) { const d = (h.x - x) ** 2 + (h.y - y) ** 2; if (d <= bd) { bd = d; best = h; } }
+  return best;
+}
+function rowTip(r) {
+  return `<b>${esc(shortDate(r.expiry))} · strike ${r.strike}</b> · ${r.strategy}<br>
+    call ${px(r.cb)} / ${px(r.ca)} &nbsp; put ${px(r.pb)} / ${px(r.pa)}<br>
+    at mid <span style="color:${C.goldHot}">${money(r.mid)}</span> → at bid/ask <span style="color:${r.real >= S.min_profit ? C.goldHot : C.maroonHot}">${money(r.real)}</span>
+    ${r.fresh ? `<br>freshness: <span style="color:${FRESH_COL[r.fresh]}">${r.fresh}</span>` : ""}`;
+}
+
+function starfield() {
+  const c = document.getElementById("stars"); const [g, w, h] = setupCanvas(c);
+  let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < w * h * 0.0003; i++) {
+    const x = rnd() * w, y = rnd() * h, r = rnd() < 0.92 ? rnd() * 0.9 + 0.2 : rnd() * 1.5 + 0.7;
+    g.fillStyle = rnd() < 0.15 ? `rgba(234,211,155,${0.35 + rnd() * 0.5})` : `rgba(242,233,216,${0.2 + rnd() * 0.55})`;
+    g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  }
+}
+
+// ---------- chrome ----------
+document.getElementById("topbar").innerHTML = `
+  <span>TARGET<b>${esc(S.ticker)}</b></span>
+  <span>BID/ASK<b>${px(S.stock_bid)} / ${px(S.stock_ask)}</b></span>
+  <span>RISK-FREE<b>${S.rate_pct.toFixed(2)}%</b></span>
+  <span>EXPIRIES<b>${S.expiries.map(shortDate).join(" · ") || "—"}</b></span>
+  <span class="status ${S.confirmed ? "gold" : "alert"}">● ${S.confirmed} CONFIRMED TARGET${S.confirmed === 1 ? "" : "S"}</span>`;
+document.getElementById("navfoot").innerHTML = `SCAN #${String(S.id).padStart(3, "0")}<br>${esc(S.date)}<br>${esc(S.time)}<br>
+  <span class="${S.market_state === "REGULAR" ? "dim" : "alert"}">MARKET ${esc(S.market_state)}</span><br><span class="alert">QUOTES DELAYED</span>`;
+document.getElementById("navTargets").textContent = S.flagged ? `(${S.flagged})` : "";
+
+// ---------- overview ----------
+document.getElementById("ov-sub").textContent = `${S.ticker} · scan #${S.id} · ${S.date.toLowerCase()} · ${S.time}`;
+const pct = (a, b) => (b ? Math.round(a / b * 100) + "%" : "—");
+document.getElementById("tiles").innerHTML = [
+  [S.seen, "strike pairs scanned", "", `${S.expiries.length} expirations`],
+  [S.usable, "passed the quality filters", "", pct(S.usable, S.seen) + " of scanned"],
+  [S.mid_flagged, `worth ≥ $${S.min_profit.toFixed(0)} at mid`, "gold", "ignoring the spread"],
+  [S.flagged, `worth ≥ $${S.min_profit.toFixed(0)} at bid/ask`, S.flagged ? "gold" : "", "real tradeable prices"],
+  [S.confirmed, "confirmed fresh", S.confirmed ? "gold" : "alert", "quotes moved since last scan"],
+].map(([n, t, c, e]) => `<div class="tile"><b class="${c}">${n}</b><span>${t}</span><em>${e}</em></div>`).join("");
+document.getElementById("summary").textContent = R.summary;
+
+// where the edge went
+(() => {
+  const E = R.edge, el = document.getElementById("edge");
+  if (!E.n) { el.innerHTML = `<span class="dim">No strikes passed the filters.</span>`; return; }
+  const lo = Math.min(0, E.avg_real, E.avg_mid), hi = Math.max(0, E.avg_mid, E.avg_real);
+  const pos = v => ((v - lo) / (hi - lo || 1)) * 100;
+  const bar = (a, b, col) => `<i style="left:${pos(Math.min(a, b))}%;width:${Math.max(0.6, Math.abs(pos(b) - pos(a)))}%;background:${col}"></i>`;
+  el.innerHTML = [
+    ["AT MID", bar(0, E.avg_mid, "rgba(234,211,155,.75)"), E.avg_mid],
+    ["SPREAD COST", bar(E.avg_mid, E.avg_real, C.maroonHot), -E.spread],
+    ["AT BID/ASK", bar(0, E.avg_real, E.avg_real >= 0 ? C.gold : C.maroon), E.avg_real],
+  ].map(([k, b, v]) => `<div class="row"><span class="dim">${k}</span><div class="track"><span class="zero" style="left:${pos(0)}%"></span>${b}</div><span class="v">${money(v)}</span></div>`).join("");
+  document.getElementById("edgeNote").textContent =
+    `Across ${E.n} strikes, crossing the bid/ask spread cost ${money(E.spread).replace("+", "")} per position on average. ` +
+    `${S.vanished} strike${S.vanished === 1 ? "" : "s"} looked worth $${S.min_profit.toFixed(0)}+ at mid but not at bid/ask.`;
+})();
+
+// rejection strip
+(() => {
+  const items = [...R.rejects.map((r, i) => ({ k: r.reason, n: r.count, col: REASON_COL[i % REASON_COL.length] })), { k: "passed", n: S.usable, col: C.goldHot }];
+  const tot = items.reduce((s, i) => s + i.n, 0) || 1;
+  document.getElementById("strip").innerHTML = items.filter(i => i.n).map(i => `<i style="flex:${i.n};background:${i.col}" title="${esc(i.k)}: ${i.n}"></i>`).join("");
+  document.getElementById("rlegend").innerHTML = items.map(i => `<span><i style="background:${i.col}"></i><span>${esc(i.k)}</span><em>${i.n} · ${Math.round(i.n / tot * 100)}%</em></span>`).join("");
+})();
+
+// 3D terrain
+const terrain = (() => {
+  const canvas = document.getElementById("terrain");
+  const rows = R.rows, exps = S.expiries.filter(e => rows.some(r => r.expiry === e));
+  const view = { yaw: -0.62, pitch: 0.44, zoom: 1 };
+  const home = { ...view };
+  let hits = [];
+  document.getElementById("terrainLegend").innerHTML = rows.length ? `
+    <span><i style="background:${C.maroonHot}"></i>loss at bid/ask</span>
+    <span><i style="background:${C.gold}"></i>profit, under the bar</span>
+    <span><i style="border:1.5px solid ${C.goldHot}; transform:rotate(45deg) scale(.8)"></i>profit at mid</span>
+    <span><i style="background:rgba(234,211,155,.35); border:1px solid ${C.goldHot}"></i>$${S.min_profit.toFixed(0)} flag plane</span>` : "";
+  if (!rows.length) return { draw() { const [g, w, h] = setupCanvas(canvas); text(g, "NO STRIKES PASSED THE FILTERS", w / 2, h / 2, C.dim, 14, "center"); } };
+
+  const smin = Math.min(...rows.map(r => r.strike)), smax = Math.max(...rows.map(r => r.strike));
+  const abs = rows.flatMap(r => [Math.abs(r.real), Math.abs(r.mid)]).sort((a, b) => a - b);
+  const p95 = abs[Math.floor(0.95 * (abs.length - 1))];
+  const cap = Math.max(p95, ...rows.filter(r => r.flag).map(r => Math.abs(r.real)), S.min_profit * 4, 10) * 1.1;
+  const X = s => (smax === smin ? 0 : ((s - smin) / (smax - smin)) * 2.2 - 1.1);
+  const zStep = 0.42, zHalf = ((exps.length - 1) / 2) * zStep + 0.28;
+  const Z = e => (exps.indexOf(e) - (exps.length - 1) / 2) * zStep;
+  const Y = v => (Math.max(-cap, Math.min(cap, v)) / cap) * 0.72;
+
+  function draw() {
+    const [g, w, h] = setupCanvas(canvas);
+    const F = Math.min(w * 0.62, h * 1.25) * 1.55 * view.zoom;
+    const cy = Math.cos(view.yaw), sy = Math.sin(view.yaw), cp = Math.cos(view.pitch), sp = Math.sin(view.pitch);
+    const P = ([x, y, z]) => { const x1 = x * cy - z * sy, z1 = x * sy + z * cy; const y2 = y * cp - z1 * sp, z2 = y * sp + z1 * cp; const k = F / (3.4 + z2); return [w / 2 + x1 * k, h / 2 + 20 - y2 * k, z2]; };
+    const line = (a, b, col, lw = 1, dash) => { const p = P(a), q = P(b); g.strokeStyle = col; g.lineWidth = lw; g.setLineDash(dash || []); g.beginPath(); g.moveTo(p[0], p[1]); g.lineTo(q[0], q[1]); g.stroke(); g.setLineDash([]); };
+    const poly = (pts, fill, stroke) => { const q = pts.map(P); g.beginPath(); q.forEach((p, i) => (i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]))); g.closePath(); if (fill) { g.fillStyle = fill; g.fill(); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = 1; g.stroke(); } };
+    hits = [];
+    // floor
+    poly([[-1.15, 0, -zHalf], [1.15, 0, -zHalf], [1.15, 0, zHalf], [-1.15, 0, zHalf]], "rgba(60,14,14,.28)", "rgba(178,157,108,.35)");
+    for (let i = 0; i <= 23; i++) { const x = -1.15 + i * 0.1; line([x, 0, -zHalf], [x, 0, zHalf], "rgba(178,157,108,0.10)"); }
+    exps.forEach(e => line([-1.15, 0, Z(e)], [1.15, 0, Z(e)], "rgba(178,157,108,0.18)"));
+    // stock price line
+    if (S.stock_mid >= smin && S.stock_mid <= smax) {
+      line([X(S.stock_mid), 0, -zHalf], [X(S.stock_mid), 0, zHalf], "rgba(234,211,155,.75)", 1.2, [5, 4]);
+      const p = P([X(S.stock_mid), 0, -zHalf - 0.08]); text(g, `${S.ticker} ${S.stock_mid.toFixed(2)}`, p[0], p[1] + 14, C.goldHot, 11, "center");
+    }
+    // y axis
+    const ax = [-1.15, 0, -zHalf];
+    line([ax[0], Y(-cap), ax[2]], [ax[0], Y(cap), ax[2]], "rgba(163,145,122,.55)");
+    const step = [5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find(s => cap / s <= 3) || 1000;
+    for (let v = -Math.floor(cap / step) * step; v <= cap; v += step) {
+      const p = P([ax[0], Y(v), ax[2]]); line([ax[0], Y(v), ax[2]], [ax[0] - 0.03, Y(v), ax[2]], C.dim);
+      text(g, v === 0 ? "$0" : (v > 0 ? "+" : "−") + Math.abs(v), p[0] - 8, p[1] + 4, C.dim, 11, "right");
+    }
+    // flag plane
+    poly([[-1.15, Y(S.min_profit), -zHalf], [1.15, Y(S.min_profit), -zHalf], [1.15, Y(S.min_profit), zHalf], [-1.15, Y(S.min_profit), zHalf]], "rgba(234,211,155,0.07)", "rgba(234,211,155,0.5)");
+    // pillars, far to near
+    const items = rows.map(r => ({ r, d: P([X(r.strike), 0, Z(r.expiry)])[2] })).sort((a, b) => b.d - a.d);
+    for (const { r } of items) {
+      const x = X(r.strike), z = Z(r.expiry);
+      const col = r.flag ? FRESH_COL[r.fresh || "UNCONFIRMED"] : r.real < 0 ? C.maroonHot : C.gold;
+      line([x, Y(r.real), z], [x, Y(r.mid), z], "rgba(178,157,108,0.5)", 1, [2, 3]);
+      g.shadowColor = col; g.shadowBlur = r.flag ? 18 : 5;
+      line([x, 0, z], [x, Y(r.real), z], col, r.flag ? 5 : 3);
+      g.shadowBlur = 0;
+      const top = P([x, Y(r.real), z]), m = P([x, Y(r.mid), z]);
+      if (Math.abs(r.real) > cap) text(g, r.real < 0 ? "▼" : "▲", top[0], top[1] + (r.real < 0 ? 12 : -4), C.alert, 11, "center");
+      g.strokeStyle = C.goldHot; g.lineWidth = 1.2; g.beginPath(); g.moveTo(m[0], m[1] - 4); g.lineTo(m[0] + 4, m[1]); g.lineTo(m[0], m[1] + 4); g.lineTo(m[0] - 4, m[1]); g.closePath(); g.stroke();
+      hits.push({ x: top[0], y: top[1], r }, { x: m[0], y: m[1], r });
+      if (r.flag) {
+        g.strokeStyle = col; g.lineWidth = 1.5; g.beginPath(); g.arc(top[0], top[1], 13, 0, 7); g.stroke();
+        g.beginPath(); g.moveTo(top[0] + 11, top[1] - 8); g.lineTo(top[0] + 44, top[1] - 38); g.lineTo(top[0] + 60, top[1] - 38); g.stroke();
+        text(g, `${r.strike} · ${shortDate(r.expiry)} · ${money(r.real)} · ${r.fresh || "UNCONFIRMED"}`, top[0] + 64, top[1] - 34, col, 12);
+      }
+    }
+    exps.forEach(e => { const p = P([1.2, 0, Z(e)]); text(g, shortDate(e), p[0] + 4, p[1] + 4, C.goldHot, 12); });
+    const sStep = [1, 2, 5, 10, 20, 25, 50, 100].find(s => (smax - smin) / s <= 8) || 100;
+    for (let s = Math.ceil(smin / sStep) * sStep; s <= smax; s += sStep) { const p = P([X(s), 0, zHalf + 0.1]); text(g, s, p[0], p[1] + 12, C.dim, 11, "center"); }
+  }
+
+  let drag = null;
+  canvas.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY, yaw: view.yaw, pitch: view.pitch }; canvas.setPointerCapture(e.pointerId); hideTip(); });
+  canvas.addEventListener("pointerup", () => (drag = null));
+  canvas.addEventListener("pointermove", e => {
+    if (drag) {
+      view.yaw = drag.yaw + (e.clientX - drag.x) * 0.008;
+      view.pitch = Math.max(0.08, Math.min(1.25, drag.pitch + (e.clientY - drag.y) * 0.006));
+      draw(); return;
+    }
+    const b = canvas.getBoundingClientRect(), h = nearest(hits, e.clientX - b.left, e.clientY - b.top);
+    h ? showTip(rowTip(h.r), e.clientX, e.clientY) : hideTip();
+  });
+  canvas.addEventListener("pointerleave", hideTip);
+  canvas.addEventListener("wheel", e => { e.preventDefault(); view.zoom = Math.max(0.6, Math.min(2.4, view.zoom * (e.deltaY < 0 ? 1.08 : 0.93))); draw(); }, { passive: false });
+  document.getElementById("terrainReset").addEventListener("click", () => { Object.assign(view, home); draw(); });
+  return { draw };
+})();
+
+// ---------- targets ----------
+document.getElementById("tg-sub").textContent =
+  `${S.flagged} flagged · ${S.confirmed} confirmed · showing the ${R.near.length} closest misses`;
+(() => {
+  const box = document.getElementById("dossiers");
+  if (!R.targets.length) {
+    const best = R.near[0];
+    box.innerHTML = `<div class="p empty"><span class="label">No targets this scan</span><div class="big">NOTHING CLEARED $${S.min_profit.toFixed(2)}</div>
+      <p>${best ? `No strike pair made at least $${S.min_profit.toFixed(2)} per position at real bid/ask prices. The closest was the ${esc(shortDate(best.expiry))} ${best.strike} ${best.strategy} at ${money(best.real)} (it would show ${money(best.mid)} at mid). The near-misses table below shows the rest.` : "No strike pairs passed the quality filters, so there was nothing to evaluate."}</p></div>`;
+    return;
+  }
+  box.innerHTML = R.targets.map(t => {
+    const legs = t.legs.map(l => `<div class="leg ${l.side === "BUY" ? "" : "sell"}"><span class="side">${l.side}</span><span>${esc(l.what)}</span><span>@ ${px(l.price)}</span></div>`).join("");
+    const checks = t.checks.map(c => `<div class="check"><i class="${c.ok === true ? "gold" : c.ok === false ? "alert" : "dim"}">${c.ok === true ? "✓" : c.ok === false ? "✗" : "i"}</i><span>${esc(c.text)}</span></div>`).join("");
+    // waterfall: running total, bars from previous total to new total
+    let run = 0; const pts = [0];
+    t.build.forEach(s => { if (!s.total) { run += s.value; pts.push(run); } });
+    const lo = Math.min(0, ...pts, t.profit), hi = Math.max(0, ...pts, t.profit), pos = v => ((v - lo) / (hi - lo || 1)) * 100;
+    run = 0;
+    const wf = t.build.map(s => {
+      const a = s.total ? 0 : run, b = s.total ? s.value : run + s.value; if (!s.total) run = b;
+      const col = s.total ? FRESH_COL[t.freshness] : s.value < 0 ? C.maroonHot : C.gold;
+      return `<div class="row"><div class="top2"><span>${esc(s.label)}</span><span style="color:${s.total ? col : C.ivory}">${money(s.value)}</span></div>
+        <div class="track"><i style="left:${pos(Math.min(a, b))}%;width:${Math.max(0.5, Math.abs(pos(b) - pos(a)))}%;background:${col}"></i><i style="left:${pos(0)}%;width:1px;background:${C.dim}"></i></div>
+        ${s.help ? `<div class="help">${esc(s.help)}</div>` : ""}</div>`;
+    }).join("");
+    let fresh;
+    if (t.compare) {
+      fresh = `<table class="t"><thead><tr><th></th><th class="r">SCAN #${t.compare.prev_scan}<br>${esc(t.compare.prev_time)}</th><th class="r">SCAN #${S.id}<br>${esc(S.time.replace(" ET", ""))}</th><th class="r">CHANGE</th></tr></thead><tbody>` +
+        t.compare.rows.map(c => { const d = c.now - c.prev; return `<tr><td>${esc(c.label)}</td><td class="r">${px(c.prev)}</td><td class="r">${px(c.now)}</td>
+          <td class="r chg" style="color:${Math.abs(d) < 0.005 ? C.alert : C.goldHot}">${Math.abs(d) < 0.005 ? "NO CHANGE" : (d > 0 ? "+" : "−") + Math.abs(d).toFixed(2)}</td></tr>`; }).join("") + "</tbody></table>";
+    } else {
+      fresh = `<p class="note" style="margin:0">No usable quote for this strike in a ${esc(S.ticker)} scan from the ${S.window_min} minutes before this one, so there's nothing to compare against. Run <span class="mono gold">python -m pcp scan</span> again within ${S.window_min} minutes to confirm it.</p>`;
+    }
+    return `<div class="p dossier">
+      <div><h2>DOSSIER · ${esc(shortDate(t.expiry))} · STRIKE ${t.strike} · ${t.strategy.toUpperCase()}</h2>
+        <div class="dhead"><span class="big" style="color:${FRESH_COL[t.freshness]}">${money(t.profit)}</span><span class="badge b-${t.freshness}">${t.freshness}</span></div>
+        <div class="label">per position at bid/ask · ${money(t.mid)} at mid</div>
+        <div class="legs">${legs}</div><div class="label" style="margin-bottom:4px">Pre-trade checks</div>${checks}</div>
+      <div><h2>PROFIT BUILD <span class="dim">· $ PER POSITION</span></h2><div class="wf">${wf}</div></div>
+      <div><h2>QUOTE FRESHNESS</h2>${fresh}</div></div>`;
+  }).join("");
+})();
+(() => {
+  const el = document.getElementById("near");
+  if (!R.near.length) { el.innerHTML = `<span class="dim">No other strikes passed the filters.</span>`; return; }
+  el.innerHTML = `<table class="t"><thead><tr><th>EXPIRY</th><th>STRIKE</th><th>BEST TRADE</th><th>CALL BID/ASK</th><th>PUT BID/ASK</th><th class="r">AT MID</th><th class="r">AT BID/ASK</th><th class="r">SHORT OF BAR</th><th>WHY NOT</th></tr></thead><tbody>` +
+    R.near.map(r => `<tr><td>${esc(shortDate(r.expiry))}</td><td>${r.strike}</td><td>${r.strategy}</td><td>${px(r.cb)} / ${px(r.ca)}</td><td>${px(r.pb)} / ${px(r.pa)}</td>
+      <td class="r">${money(r.mid)}</td><td class="r ${r.real > 0 ? "gold" : "alert"}">${money(r.real)}</td><td class="r dim">$${(S.min_profit - r.real).toFixed(2)}</td>
+      <td class="dim">${r.mid >= S.min_profit ? "the spread ate the edge" : "no edge even at mid"}</td></tr>`).join("") + "</tbody></table>";
+})();
+
+// ---------- parity lab ----------
+document.getElementById("bandCounts").innerHTML = `<span class="gold">${R.band_counts.inside} inside</span><span class="alert">${R.band_counts.below} below</span><span class="alert">${R.band_counts.above} above</span>`;
+document.getElementById("bandNote").innerHTML = R.band_note.map(p => `<p>${esc(p)}</p>`).join("");
+document.getElementById("bandLegend").innerHTML = `<span><i style="border:1px solid ${C.gold};background:rgba(178,157,108,.18)"></i>allowed range (box)</span>
+  <span><i style="background:${C.goldHot};border-radius:50%"></i>call − put inside</span><span><i style="background:${C.alert};border-radius:50%"></i>outside the range</span>
+  <span><i style="border:1.5px solid ${C.goldHot};border-radius:50%"></i>flagged trade</span><span>┆ ${esc(S.ticker)} price</span><span>hover a strike for the numbers</span>`;
+const bands = (() => {
+  const host = document.getElementById("bandCharts");
+  const exps = S.expiries.filter(e => R.rows.some(r => r.expiry === e));
+  if (!exps.length) { host.innerHTML = `<p class="note">No strikes passed the filters.</p>`; return { draw() {} }; }
+  host.innerHTML = exps.map(e => `<div style="display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;border-bottom:1px solid var(--line-soft)">
+    <span class="mono gold" style="font-size:13px">${esc(shortDate(e))}</span><canvas data-exp="${e}"></canvas></div>`).join("");
+  const smin = Math.min(...R.rows.map(r => r.strike)), smax = Math.max(...R.rows.map(r => r.strike));
+  const canvases = [...host.querySelectorAll("canvas")];
+  const allHits = new Map();
+  function draw() {
+    canvases.forEach((cv, k) => {
+      const last = k === canvases.length - 1;
+      const [g, w, h] = setupCanvas(cv, last ? 152 : 132);
+      const rows = R.rows.filter(r => r.expiry === cv.dataset.exp);
+      const x = s => 14 + (smax === smin ? 0.5 : (s - smin) / (smax - smin)) * (w - 28);
+      const top = 12, bot = h - (last ? 34 : 12), LO = -1.6, HI = 2.6;
+      const y = v => top + (HI - Math.max(LO, Math.min(HI, v))) / (HI - LO) * (bot - top);
+      const gap = rows.length > 1 ? Math.min(...rows.slice(1).map((r, i) => x(r.strike) - x(rows[i].strike))) : 20;
+      const bw = Math.max(4, Math.min(12, gap * 0.6));
+      if (S.stock_mid >= smin && S.stock_mid <= smax) { g.strokeStyle = "rgba(234,211,155,.55)"; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(x(S.stock_mid), top - 6); g.lineTo(x(S.stock_mid), bot + 4); g.stroke(); g.setLineDash([]); }
+      const hits = [];
+      rows.forEach(r => {
+        const cx = x(r.strike), width = r.hi - r.lo || 1e-9, p = (r.cp - r.lo) / width;
+        g.fillStyle = "rgba(178,157,108,.16)"; g.fillRect(cx - bw / 2, y(1), bw, y(0) - y(1));
+        g.strokeStyle = "rgba(178,157,108,.6)"; g.lineWidth = 1; g.strokeRect(cx - bw / 2, y(1), bw, y(0) - y(1));
+        const out = r.out !== 0, col = out ? C.alert : C.goldHot, cyv = y(p);
+        g.fillStyle = col; g.shadowColor = col; g.shadowBlur = out ? 9 : 0; g.beginPath(); g.arc(cx, cyv, 3.6, 0, 7); g.fill(); g.shadowBlur = 0;
+        if (p < LO || p > HI) text(g, p < LO ? "▼" : "▲", cx, p < LO ? bot + 11 : top - 1, C.alert, 11, "center");
+        if (r.flag) { g.strokeStyle = FRESH_COL[r.fresh || "UNCONFIRMED"]; g.lineWidth = 1.5; g.beginPath(); g.arc(cx, cyv, 8, 0, 7); g.stroke(); }
+        hits.push({ x: cx, y: cyv, r, p });
+      });
+      if (last) {
+        const sStep = [1, 2, 5, 10, 20, 25, 50, 100].find(s => (smax - smin) / s <= 12) || 100;
+        for (let s = Math.ceil(smin / sStep) * sStep; s <= smax; s += sStep) text(g, s, x(s), h - 6, C.dim, 11, "center");
+      }
+      allHits.set(cv, hits);
+    });
+  }
+  canvases.forEach(cv => {
+    cv.addEventListener("pointermove", e => {
+      const b = cv.getBoundingClientRect(), hit = nearest(allHits.get(cv) || [], e.clientX - b.left, e.clientY - b.top, 12);
+      if (!hit) return hideTip();
+      const r = hit.r, where = r.out < 0 ? "BELOW the range" : r.out > 0 ? "ABOVE the range" : "inside the range";
+      showTip(`<b>${esc(shortDate(r.expiry))} · strike ${r.strike}</b><br>call − put (mid) ${r.cp.toFixed(3)}<br>allowed ${r.lo.toFixed(3)} to ${r.hi.toFixed(3)}<br>
+        <span style="color:${r.out ? C.alert : C.goldHot}">${where}</span>`, e.clientX, e.clientY);
+    });
+    cv.addEventListener("pointerleave", hideTip);
+  });
+  return { draw };
+})();
+
+// ---------- routing ----------
+const drawn = {};
+function route() {
+  const id = ["overview", "targets", "lab"].includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+  document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === id));
+  document.querySelectorAll("nav a[data-page]").forEach(a => a.dataset.page === id ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"));
+  hideTip();
+  if (id === "overview") terrain.draw();
+  if (id === "lab") bands.draw();
+  drawn[id] = true;
+}
+function boot() { starfield(); route(); }
+addEventListener("hashchange", route);
+addEventListener("resize", () => { starfield(); route(); });
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(boot);
+</script>
+</body>
+</html>
